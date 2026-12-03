@@ -426,7 +426,7 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  /* A varázsló saját kiemelt méretei. Az --fs-* tokenek ≥1025px-en egy
+  /* A varázsló saját kiemelt méretei. Az --fs-* tokenek ≥1180px-en egy
      fokozatot lépnek, ami a fix szélességű oszlopban törné a nagy számot
      és a nyitócímet — ezért ez a kettő nem token, hanem helyi clamp.
      A 10. feladat a nyitócímet ~56px-re, a nagy számot ~72px-re nagyítja
@@ -1045,7 +1045,7 @@ body[data-onboarding] .app-page.ci-page {
 
 /* A .ds-display adja a súlyt/ritkítést/tabular-nums-ot; a korábbi 44px-es
    nyers érték helyi egyéni tulajdonságként él tovább — flat érték marad
-   (nem vw-clamp), mert ez eddig sem lépcsőzött a ≥1025px-es töréspontnál. */
+   (nem vw-clamp), mert ez eddig sem lépcsőzött a ≥1180px-es töréspontnál. */
 .ci-readiness-num {
   --ds-display-size: 44px;
 }
@@ -1133,8 +1133,8 @@ body[data-onboarding] .app-page.ci-page {
   text-align: center;
 }
 
-/* ---- ≥1025px: a nav gyűrű eltűnik, az oszlop szélessége marad ---- */
-@media (min-width: 1025px) {
+/* ---- ≥1180px: a nav gyűrű eltűnik, az oszlop szélessége marad ---- */
+@media (min-width: 1180px) {
   .app-page.ci-page {
     padding: var(--sp-13) var(--sp-9);
     /* Nagy képernyőn ne nyúljon szét az intro függőleges ritmusa. */

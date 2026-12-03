@@ -8,7 +8,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: var(--nav-ring-clearance);
+  height: var(--nav-clearance);
   background: linear-gradient(
     to top,
     var(--c-bg-deep) 28%,
@@ -131,7 +131,7 @@
 }
 
 /* „Itt vagy" — mobilon eddig SEMMI nem mutatta az aktív oldalt: az
-   aria-current csak a side-nav linkjeire kerül, azok viszont 1025px alatt
+   aria-current csak a side-nav linkjeire kerül, azok viszont 1180px alatt
    display:none-ok. A gyűrű annak az iránynak a feliratát emeli ki, amelyik az
    aktuális oldalra mutat; a script.js syncNavRingState-je kapcsolja az
    .is-current osztályt. */
@@ -197,14 +197,14 @@ body:has(
 
 /* A rejtett gyűrű helyét sem kell szabadon hagyni a lap alján. */
 body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-picker']) {
-  --nav-ring-clearance: calc(var(--sp-12) + var(--safe-bottom));
+  --nav-clearance: calc(var(--sp-12) + var(--safe-bottom));
 }
 
 /* Alacsony (főleg fekvő) kijelzőn a 164px-es sáv a nézetablak felét vinné el. */
 @media (max-height: 520px) {
   :root {
     --nav-ring-bottom: max(20px, calc(var(--safe-bottom) + 12px));
-    --nav-ring-clearance: calc(var(--nav-ring-bottom) + 92px);
+    --nav-clearance: calc(var(--nav-ring-bottom) + 92px);
   }
 
   .nav-ring-wrap {
@@ -219,9 +219,9 @@ body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-
 }
 
 /* A fókuszba görgetett elem (pl. a súlymező) ne a gyűrű alá kerüljön. */
-@media (max-width: 1024px) {
+@media (max-width: 1179px) {
   html {
-    scroll-padding-bottom: var(--nav-ring-clearance);
+    scroll-padding-bottom: var(--nav-clearance);
   }
 }
 
@@ -492,26 +492,8 @@ body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-
    15. Breakpointok
    ========================================================================== */
 
-/* ---- ≥1025px: a sidebar átveszi a nav gyűrű szerepét ---- */
-@media (min-width: 1025px) {
-  /* Desktopon a teljes betűméret-skála egy fokozattal feljebb lép —
-     a tokenek felülírása minden komponenst konzisztensen skáláz. */
-  :root {
-    --fs-2xs: 13px;
-    --fs-xs: 14px;
-    --fs-sm: 15px;
-    --fs-md: 16px;
-    --fs-base: 17px;
-    --fs-lg: 18px;
-    --fs-xl: 20px;
-    --fs-2xl: 22px;
-    --fs-3xl: 25px;
-    --fs-4xl: 28px;
-    --fs-5xl: 34px;
-    --fs-quote: 30px;
-    --fs-input: 17px;
-  }
-
+/* ---- ≥1180px: a sidebar átveszi a nav gyűrű szerepét ---- */
+@media (min-width: 1180px) {
   body {
     display: flex;
     align-items: flex-start;

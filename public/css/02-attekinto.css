@@ -681,7 +681,7 @@
 
 /* Telefon/tablet: köszönés a márkajel és a név helyett. A fejléc-szabályok
    UTÁN áll, különben az azonos erejű .chrome-brand { display: flex } felülírná. */
-@media (max-width: 1024px) {
+@media (max-width: 1179px) {
   /* A márkajel és a teljes név helyett köszönés: „Szia, Bence" és alatta a
      nap. A profil-gomb tolja jobbra az ikonpárt. */
   .chrome-brand,
@@ -739,7 +739,7 @@
    6b. Áttekintő — desktop-elrendezés és mikro-animációk
    ========================================================================== */
 
-@media (min-width: 1025px) {
+@media (min-width: 1180px) {
   /* Keskeny hasáb: a márkajel a nav tetején már ott van, itt csak a dátum
      kell. A név és az ikonpár egy sorban fér el alatta. */
   .chrome-brand-name {

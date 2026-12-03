@@ -30,7 +30,7 @@ function setupChromeHeight() {
     );
   };
   new ResizeObserver(sync).observe(chrome);
-  window.matchMedia('(min-width: 1025px)').addEventListener('change', sync);
+  window.matchMedia('(min-width: 1180px)').addEventListener('change', sync);
   sync();
 }
 

@@ -36,7 +36,7 @@
       13.  Modálok — közös alap: technika videó + beállítások (video-modal-*, settings-modal-*)
       13b. Megerősítő ablak — adatvesztéssel járó műveletekhez (confirm-modal-*)
       14.  Toast értesítések (toast-*) + modál finom zárása
-      15.  Breakpointok: ≥1025px (sidebar), ≥1280px (oldal-szélességek, kétoszlopos lapok)
+      15.  Breakpointok: ≥1180px (sidebar), ≥1280px (oldal-szélességek, kétoszlopos lapok)
      css/07-ertesitesek-beallitasok.css
       16.  Kártya-hoverek és értesítés-panel (notif-*)
       17.  Beállítások modal tartalma (st-*)
@@ -70,9 +70,9 @@
    ========================================================================== */
 :root {
   /* Szín — alap paletta */
-  --c-bg: #17181b;
+  --c-bg: #0b0c0e;
   --c-bg-deep: #0a0a0b;
-  --c-bg-raised: #1e1f23;
+  --c-bg-raised: #1b1c20;
   --c-neutral: #3a3a3c;
   --c-paper: #f4f3f1;
   --c-paper-bright: #ffffff;
@@ -89,6 +89,8 @@
   /* Fájdalom-jelzés (Regeneráció térkép, „Ma kíméld"): borostyán, hogy a
      piros márkaszíntől és a hiba-színtől is elváljon. */
   --c-pain: #e8a33d;
+  --c-water: #5aa9e6;
+  --c-record: #e8c15a;
 
   /* Ami az akcentus HÁTTERÉRE kerül. A bordó sötét, tehát világos a tinta —
      a token azért van, hogy a szabályoknak ne kelljen tudniuk, épp melyik
@@ -102,14 +104,19 @@
      foglalja, a két jelzés pedig egy kártyán is találkozhat. */
   --c-superset: #5aa9e6;
 
-  /* A dizájn két elválasztó-szintje. A rácsokat NEM border adja, hanem a
-     szülő háttere, amit 1px-es gap enged át (lásd 2c. szakasz): így a
-     vonalak sosem duplázódnak két szomszédos elem között. */
-  --hair: rgba(255, 255, 255, 0.18);
-  --hair-soft: rgba(255, 255, 255, 0.11);
+  /* Elválasztó vonalak: kártyán belüli sorok, keretek. */
+  --hair: rgba(255, 255, 255, 0.1);
+  --hair-soft: rgba(255, 255, 255, 0.07);
 
-  /* A lapnál sötétebb felület: oldalsáv, CTA-sáv, modál-lap. */
+  /* Felületek. Oldalanként egy kiemelt kártyatípus (main) van, a többi lapos. */
   --surface-panel: #0a0a0b;
+  --surface-main: #1b1c20;
+  --surface-flat: rgba(255, 255, 255, 0.035);
+  --surface-tile: rgba(255, 255, 255, 0.04);
+  --surface-btn: rgba(255, 255, 255, 0.07);
+  --surface-active: rgba(255, 255, 255, 0.14);
+  --border-flat: rgba(255, 255, 255, 0.05);
+  --border-main: rgba(255, 255, 255, 0.14);
 
   /* Szín — minősítési fokozatok. Az edzői panel sportoló-kártyái az alsó
      hármat viszik, a profil rekord-érmei mind a négyet.
@@ -162,7 +169,7 @@
   /* A halvány szövegrétegek WCAG AA-ra hangolva a --c-bg (#0d0d0f) háttéren:
      .5 → 5.35:1, .55 → 6.25:1. A korábbi --text-faint (.4) 3.8:1-et adott, és
      éppen a legkisebb (10–11px-es) feliratokon ült — a legrosszabb párosítás. */
-  --text-muted: var(--fg-50);
+  --text-muted: var(--fg-60);
   /* A prototípus harmadlagos szintje (fehér .34) információt hordozó
      szövegre nem elég — a 10–11px-es feliratokon 3:1 alá esne. Ezért a
      .34 csak dekoratív elemre megy (pl. a % jel egy nagy szám mellett),
@@ -175,8 +182,8 @@
      azonos szélességű oszlopokban lehet olvasni, a címkék pedig a nagy
      értékektől tipográfiával válnak el, nem csak színnel. */
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
-  --ls-label: 0.16em;
-  --ls-label-tight: 0.12em;
+  --ls-label: 0.14em;
+  --ls-label-tight: 0.1em;
   --ls-display: -0.025em;
   --fs-2xs: 11px; /* 10px volt — a kisbetűs feliratok a halvány színnel együtt olvashatatlanok voltak */
   --fs-xs: 12px;
@@ -210,20 +217,22 @@
   --sp-15: 48px;
   --sp-16: 56px;
 
-  /* A dizájn szögletes: a formát a hajszálvonalak adják, nem a sarkok. A
-     tokenek szándékosan megmaradnak 0-n — így egy helyen visszafordítható a
-     döntés, és az új szabályoknak sem kell tudniuk, hogy épp nulla. */
-  --r-2xs: 0;
-  --r-xs: 0;
-  --r-sm: 0;
-  --r-md: 0;
-  --r-lg: 0;
-  --r-xl: 0;
-  --r-2xl: 0;
-  --r-3xl: 0;
+  /* Sugarak. A --r-2xs…--r-3xl a régi szabályok nevei: belső elem vagy kártya. */
+  --r-card: 26px;
+  --r-tile: 16px;
+  --r-pill: 999px;
+  --r-2xs: var(--r-tile);
+  --r-xs: var(--r-tile);
+  --r-sm: var(--r-tile);
+  --r-md: var(--r-tile);
+  --r-lg: var(--r-tile);
+  --r-xl: var(--r-card);
+  --r-2xl: var(--r-card);
+  --r-3xl: var(--r-card);
   --r-full: 50%;
 
   /* Árnyék és scrim */
+  --shadow-card: 0 24px 48px rgba(0, 0, 0, 0.4);
   --shadow-knob: 0 12px 30px rgba(0, 0, 0, 0.55);
   --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.5);
   --scrim-modal: rgba(0, 0, 0, 0.6);
@@ -266,7 +275,7 @@
      kezdőképernyő-csík alá. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --nav-ring-bottom: max(40px, calc(var(--safe-bottom) + 12px));
-  --nav-ring-clearance: calc(var(--nav-ring-bottom) + 146px);
+  --nav-clearance: calc(var(--nav-ring-bottom) + 146px);
 }
 
 /* A világos téma helye. A prototípusban opció (paper: #f4f2ed), de a
@@ -506,11 +515,7 @@ input.wk-chip:focus-visible {
 /* ==========================================================================
    2c. Dizájn-primitívek (ds-*)
    ==========================================================================
-   A prototípus nem kártyákból áll, hanem vonalakból: a blokkokat felső
-   hajszálvonal választja el, a rácsok réseit pedig a SZÜLŐ HÁTTERE tölti ki.
-   Ez a trükk a lényeg — border helyett 1px-es gap egy vonalszínű szülőn:
-   két szomszédos elem között így sosem lesz 2px-es dupla vonal, és a rács
-   akkor is együtt marad, ha egy elem hiányzik.
+   Kártyák, csempék, pirula-gombok: az új kinézet közös elemei.
 
    Ezek az osztályok SZÁNDÉKOSAN prefixeltek (ds-), nem oldal-specifikusak:
    ugyanaz a sor-elem áll a Regeneráció számítás-listájában és a Profil
@@ -518,12 +523,98 @@ input.wk-chip:focus-visible {
    osztálya MELLÉ kerül, nem helyette.
    ========================================================================== */
 
-/* Hajszálvonalas rács. A gyerekeknek nincs saját keretük — a rés a vonal. */
+/* ---- Kártyák ----
+   Lapos kártya az alap; oldalanként egyetlen típus kaphat --main kiemelést. */
+.ds-card {
+  min-width: 0;
+  padding: var(--sp-9);
+  background: var(--surface-flat);
+  border: 1px solid var(--border-flat);
+  border-radius: var(--r-card);
+}
+
+.ds-card--main {
+  background: var(--surface-main);
+  border-color: var(--border-main);
+  box-shadow: var(--shadow-card);
+}
+
+/* Kártyán belüli csempe (makró, mérőszám). */
+.ds-tile {
+  min-width: 0;
+  padding: var(--sp-5);
+  background: var(--surface-tile);
+  border-radius: var(--r-tile);
+}
+
+/* Haladás-sáv: a kitöltés szélességét a --w adja. */
+.ds-bar {
+  height: 8px;
+  overflow: hidden;
+  background: var(--fg-10);
+  border-radius: var(--r-pill);
+}
+
+.ds-bar--thin {
+  height: 4px;
+}
+
+.ds-bar-fill {
+  display: block;
+  width: var(--w, 0%);
+  height: 100%;
+  background: var(--fg-100);
+  border-radius: inherit;
+  transition: width var(--t-slow);
+}
+
+/* Rövid jelölés: állapot, darabszám. */
+.ds-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 5px var(--sp-4);
+  background: var(--surface-btn);
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: var(--ls-label-tight);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Semleges gomb: minden művelet, ami nem a képernyő fő teendője. */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  min-height: var(--tap-min);
+  padding: 0 var(--sp-7);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-btn);
+  color: var(--text-primary);
+  font-family: var(--font-base);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.ds-btn:hover:not(:disabled) {
+  background: var(--surface-active);
+}
+
+/* Csempe- vagy gombcsoport. */
 .ds-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px;
-  background: var(--hair);
+  gap: var(--sp-3);
 }
 
 /* Szekció: nincs háttér, nincs keret, csak felső elválasztó.
@@ -620,132 +711,108 @@ input.wk-chip:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* CTA-sáv: a lap fő művelete. Teljes szélességű, nagybetűs, jobbra nyíllal.
-   Keskeny nézetben accent hátterű (a hüvelykujj alatt ez az egyetlen
-   művelet), széles nézetben panel hátterű, és hoveren vált accentre. */
+/* A képernyő EGYETLEN piros gombja. A --icon a kerek küldés gomb. */
 .ds-cta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-7);
   width: 100%;
-  min-height: 64px;
-  padding: var(--sp-9) var(--sp-11);
+  min-height: 56px;
+  padding: 0 var(--sp-9);
   border: 0;
-  /* A CTA nem mindig <button>: a Regeneráció lapján <a href="#checkin">.
-     Enélkül a böngésző alapértelmezett aláhúzása a sávra és az alcímére is
-     rákerül — a gomb aláhúzott szöveggel néz ki. */
-  text-decoration: none;
+  border-radius: var(--r-pill);
   background: var(--c-accent);
   color: var(--on-accent);
   font-family: var(--font-base);
-  font-size: var(--fs-base);
+  font-size: var(--fs-lg);
   font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
-  transition:
-    background var(--t-fast),
-    opacity var(--t-fast);
+  transition: opacity var(--t-fast);
 }
 
-/* A `:not(:disabled)` nem óvatoskodás: a terv-építő Mentés gombja az első
-   letiltható .ds-cta (mentés közben `disabled`), és a globális
-   `button:disabled { opacity: .5 }` fölött a `.ds-cta:hover` specificitása
-   nyer — letiltott gomb hoverre VILÁGOSABB lett volna, mint tiltás nélkül. */
+.ds-cta--icon {
+  flex-shrink: 0;
+  justify-content: center;
+  width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+}
+
+/* A :not(:disabled) kell: enélkül a letiltott gomb hoverre kivilágosodna. */
 .ds-cta:hover:not(:disabled) {
   opacity: 0.9;
 }
 
-/* Széles nézetben a CTA nem a hüvelykujj alatti egyetlen művelet, hanem egy
-   a lap elemei közül — ezért ott a panel-felületet viseli, és csak hoverre
-   vált accentre. A töréspont az app meglévő 1025px-e, nem a prototípus
-   1120px-e. A variáns SZÁNDÉKOSAN itt van, nem az oldalakon: különben
-   tizenegy helyen ismétlődne ugyanaz a media query. */
-@media (min-width: 1025px) {
-  .ds-cta {
-    background: var(--surface-panel);
-    border: 1px solid var(--hair);
-    color: var(--text-primary);
-  }
-
-  .ds-cta:hover:not(:disabled) {
-    background: var(--c-accent);
-    border-color: var(--c-accent);
-    color: var(--on-accent);
-    opacity: 1;
-  }
-}
-
-/* Léptető: −/+ egy soron belül. A 44px a --tap-min, nem véletlen szám. */
+/* Léptető: −/+ egy soron belül. */
 .ds-step {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 1px;
-  background: var(--hair);
+  gap: var(--sp-2);
 }
 
 .ds-step-btn {
   width: var(--tap-min);
   height: var(--tap-min);
   border: 0;
-  background: var(--c-bg);
+  border-radius: var(--r-pill);
+  background: var(--surface-btn);
   color: var(--text-primary);
   font-size: var(--fs-3xl);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: background var(--t-fast);
 }
 
 .ds-step-btn:hover {
-  background: var(--surface-hover);
+  background: var(--surface-active);
 }
 
-/* Szegmens-választó: összeérő gombok, az aktív accent hátterű. */
+/* Szegmens-választó: pirula-sáv, az aktív elem világosabb. */
 .ds-seg {
   display: flex;
-  gap: 1px;
-  background: var(--hair);
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  background: var(--surface-btn);
+  border-radius: var(--r-pill);
 }
 
 .ds-seg-btn {
   flex: 1;
-  min-height: var(--tap-min);
+  min-width: 0;
+  min-height: 40px;
   padding: 0 var(--sp-5);
   border: 0;
-  background: var(--c-bg);
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-base);
+  font-size: var(--fs-md);
   font-weight: 700;
-  letter-spacing: var(--ls-label-tight);
-  text-transform: uppercase;
   cursor: pointer;
   transition:
     background var(--t-fast),
     color var(--t-fast);
 }
 
-.ds-seg-btn[aria-pressed='true'] {
-  background: var(--c-accent);
-  color: var(--on-accent);
+.ds-seg-btn:is([aria-pressed='true'], [aria-selected='true']) {
+  background: var(--surface-active);
+  color: var(--text-primary);
 }
 
-/* Lenyíló doboz (ds-menu): a sor alá vagy fölé úszó panel — a napló négy
-   lenyílója és a saját <select> listája. A HELYE (top/left/right) és a
-   szélessége a komponensé; a .ds-menu--list oszlopba rendezi az opciókat.
-   A kiválasztott opció egységesen akcentus — kivéve a szett-típus listát
-   (.ds-menu--neutral): ott az opciók a típus színkódját viselik, és az
-   akcentus-háttér azt elnyomná. */
+/* Lenyíló doboz (ds-menu): a sor alá vagy fölé úszó panel. A HELYE és a
+   szélessége a komponensé; a --list oszlopba rendezi az opciókat. A --neutral
+   (szett-típus) opciói a saját színüket viselik. */
 .ds-menu {
   position: absolute;
   z-index: var(--z-popover);
   padding: var(--sp-2);
-  background: var(--c-bg-raised);
-  border: 1px solid var(--fg-10);
-  border-radius: var(--r-md);
+  background: #26272c;
+  border: 1px solid var(--border-main);
+  border-radius: var(--r-tile);
   box-shadow: var(--shadow-modal);
   animation: modal-in var(--t-base) both;
 }
@@ -757,8 +824,8 @@ input.wk-chip:focus-visible {
 }
 
 .ds-menu > [aria-selected='true'] {
-  background: var(--c-accent);
-  color: var(--on-accent);
+  background: var(--surface-active);
+  color: var(--text-primary);
 }
 
 /* A színt szándékosan nem írja felül: a típus színkódja marad. */
@@ -767,22 +834,20 @@ input.wk-chip:focus-visible {
   font-weight: 600;
 }
 
-/* Űrlapmező (ds-input): vékony keretes, átlátszó mező a beállító kártyákon —
-   napi cél, erőfelmérés, testméret, edzésjegyzet. A belső margót és a
-   betűméretet a komponens felülírhatja (16px alatt az iOS Safari fókuszkor
-   ráközelít, ezért ahol a mező a lap fő bevitele, ott --fs-input jár). */
+/* Űrlapmező (ds-input). */
 .ds-input {
   width: 100%;
   padding: var(--sp-3) var(--sp-4);
-  border: 1px solid var(--hair);
-  background: none;
+  border: 1px solid var(--fg-08);
+  border-radius: var(--r-tile);
+  background: var(--surface-tile);
   color: var(--fg-100);
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-input);
 }
 
 .ds-input:focus-visible {
-  outline: 2px solid var(--c-accent);
+  outline: 2px solid var(--fg-60);
   outline-offset: 1px;
 }
 
@@ -807,6 +872,7 @@ input.wk-chip:focus-visible {
   padding: 0;
   font-size: var(--fs-2xs);
   line-height: 1;
+  border-radius: var(--r-pill);
   transition:
     color var(--t-fast),
     background var(--t-fast);
@@ -906,9 +972,9 @@ input.wk-chip:focus-visible {
 
 .ds-select-option {
   padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-xs);
-  font-size: var(--fs-sm);
-  color: var(--fg-70);
+  border-radius: 10px;
+  font-size: var(--fs-base);
+  color: var(--fg-75);
   cursor: pointer;
   transition:
     background var(--t-fast),
@@ -921,8 +987,8 @@ input.wk-chip:focus-visible {
 }
 
 .ds-select-option[aria-selected='true'] {
-  background: var(--c-accent);
-  color: var(--on-accent);
+  background: var(--surface-active);
+  color: var(--text-primary);
 }
 
 .ds-select-option[aria-disabled='true'] {
@@ -1078,11 +1144,42 @@ input.wk-chip:focus-visible {
   pointer-events: none;
 }
 
+/* Sötétítés a hullámok fölött, a tartalom mögött: a szöveg így olvasható marad. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 88% 64% at 48% 54%, rgba(10, 10, 11, 0.94) 38%, transparent);
+  pointer-events: none;
+}
+
+@media (min-width: 720px) {
+  body::after {
+    background: radial-gradient(
+      ellipse 80% 66% at 50% 52%,
+      rgba(10, 10, 11, 0.95) 40%,
+      transparent
+    );
+  }
+}
+
+@media (min-width: 1180px) {
+  body::after {
+    background: radial-gradient(
+      ellipse 62% 70% at 54% 52%,
+      rgba(10, 10, 11, 0.95) 42%,
+      transparent
+    );
+  }
+}
+
 /* A belépő és az induló hibaképernyő (.au-screen) átlátszatlan, teljes képernyős
    réteg. Amíg valamelyik nyitva van, a canvas közvetlenül alá emelkedik — így
    eltakarja a mögötte álló appot (munkamenet-vesztéskor az előző fiók adatait),
    a képernyő pedig átlátszó lehet, és a háttér rajta is látszik. */
-body:has(> .au-screen:not([hidden])) > .bg-waves {
+body:has(> .au-screen:not([hidden])) > .bg-waves,
+body:has(> .au-screen:not([hidden])):has(> .bg-waves)::after {
   z-index: calc(var(--z-toast) - 1);
 }
 
@@ -1093,26 +1190,39 @@ body:has(> .bg-waves) .au-screen {
 .app-page {
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: var(--sp-12) var(--sp-10) var(--nav-ring-clearance);
+  padding: var(--sp-12) var(--sp-10) var(--nav-clearance);
   animation: page-in var(--t-slow);
 }
 
-/* Tablet (álló iPad, fekvő régebbi iPad): a telefonos felület marad (gyűrű,
-   egyoszlopos oldalak), de a 480px-es oszlop 820px-en 170, 1024px-en 272px
-   üres sávot hagyna mindkét oldalon. Az 1025px-es asztali lépcső alatt egy
-   szélesebb oszlop kitölti a helyet, az asztali elrendezés érintetlen. */
-@media (min-width: 768px) and (max-width: 1024px) {
+/* Oldalrács: telefonon egy hasáb, 720px-től kettő. A .pg-full végigér. */
+.app-page.pg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+  align-items: start;
+  max-width: none;
+  padding: var(--sp-5) var(--sp-7) var(--nav-clearance);
+}
+
+@media (min-width: 720px) {
   :root {
     --page-max: 680px;
   }
+
+  .app-page.pg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--sp-5) var(--sp-13) 64px;
+  }
+
+  .pg-grid > .pg-full {
+    grid-column: 1 / -1;
+  }
 }
 
-/* Kis telefonon minden vízszintes pixel a tartalomé — a 2×22px oldalmargó a
-   360px-es kijelző 12%-a, és pont a szett-sor mezőitől veszi el. */
-@media (max-width: 380px) {
-  .app-page {
-    padding-left: var(--sp-7);
-    padding-right: var(--sp-7);
+@media (min-width: 1180px) {
+  .app-page.pg-grid {
+    max-width: 1120px;
+    padding: var(--sp-14) var(--sp-15) 64px;
   }
 }
 
@@ -1147,7 +1257,8 @@ body:has(> .bg-waves) .au-screen {
   flex: 1;
   height: var(--h);
   min-width: 3px;
-  background: var(--fg-85);
+  border-radius: 6px 6px 2px 2px;
+  background: var(--fg-25);
   /* Oldalmegjelenéskor beúszik; a lépcsőzéshez a --i-t a js/shared/chart.js
      állítja be oszloponként. */
   transform-origin: bottom;
@@ -1158,7 +1269,7 @@ body:has(> .bg-waves) .au-screen {
 /* A mai oszlop. Csak ott kap kiemelést, ahol a szerver megmondja, melyik az
    (accentIndex) — a heti diagramok utolsó oszlopa vasárnap, nem a mai nap. */
 .chart-bars span.is-today {
-  background: var(--c-accent);
+  background: var(--fg-100);
 }
 
 /* Nap-feliratok az oszlopok alatt. A .chart magasságán KÍVÜL ülnek, ezért a
@@ -1204,7 +1315,7 @@ body:has(> .bg-waves) .au-screen {
    régebbi hetet rejtjük el, nem külön lekéréssel. A szabály SZÁNDÉKOSAN a
    keskeny nézetre van szűkítve, nem desktopon felülírva: a `display` itt nem
    írható vissza egy szóval, mert az oszlopok flex-elemek. */
-@media (max-width: 1024px) {
+@media (max-width: 1179px) {
   .db-trend .chart-bars span:nth-child(-n + 7),
   .db-trend .chart-labels span:nth-child(-n + 7) {
     display: none;

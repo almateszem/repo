@@ -617,11 +617,11 @@ a.pf-action {
   background: var(--c-alert-dim);
 }
 
-/* ---- ≥1025px: az asztali lépcső ----
+/* ---- ≥1180px: az asztali lépcső ----
    A lap itt kapja meg a széles sávot (a globális .app-page 640px-et ad, ami a
    négyoszlopos rácsnak kevés), és itt vált a --pf-* skála a nagyobb
    fokozatra. Egyetlen media query, mert minden méret tokenen keresztül megy. */
-@media (min-width: 1025px) {
+@media (min-width: 1180px) {
   .pf-page {
     --pf-fs-heading: var(--fs-xl);
     --pf-fs-label: var(--fs-md);

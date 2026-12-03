@@ -317,7 +317,7 @@
    értesítés-panel desktopon
    ========================================================================== */
 
-@media (min-width: 1025px) {
+@media (min-width: 1180px) {
   /* Az értesítés-panel itt FELFELÉ nyílik: a sáv a képernyő alján ül, lefelé
      nem férne el. Balra igazítva, mert a jobb széle a tartalom fölé lógna.
      A szelektor szándékosan `.app-chrome .notif-panel`: az erősebb
