@@ -1,6 +1,6 @@
 # Podium – új kinézet (reszponzív redesign)
 
-Állapot: jóváhagyásra vár · Ág: `uj-kinezet`
+Állapot: jóváhagyva (2026-12-03) · Ág: `uj-kinezet`
 
 ## Cél
 
