@@ -20,6 +20,7 @@ test('fő gombok oldalanként', () => {
     nutrition: 1,
     recovery: 0,
     plans: 1,
+    coach: 2,
   };
   const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));

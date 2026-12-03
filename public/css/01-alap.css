@@ -634,9 +634,10 @@ input:focus:not(:focus-visible) {
 
 /* Felkiáltó: a szekciók és a lapok fölötti mono címke. */
 .ds-eyebrow {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-2xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;

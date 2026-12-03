@@ -389,7 +389,6 @@ function renderCoachPanel({ athletes, invites }, view = {}) {
   // állapot magyarázza el, hogyan lesz sportolód.
   $('[data-kpis]').hidden = !hasAthletes;
   $('[data-athlete-tools]').hidden = !hasAthletes;
-  $('[data-athlete-head]').hidden = !hasAthletes;
   $('[data-athlete-legend]').hidden = !hasAthletes;
   $('[data-athletes-empty]').hidden = hasAthletes;
 

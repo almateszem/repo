@@ -1421,12 +1421,17 @@
            a tartalmat a frontend tölti a /api/coach és /api/athletes
            végpontokból.)
            ================================================================ -->
-        <section class="app-page co-page" data-page="coach" aria-labelledby="title-coach" hidden>
+        <section
+          class="app-page co-page pg-grid"
+          data-page="coach"
+          aria-labelledby="title-coach"
+          hidden
+        >
           <!-- Oldalfejléc: a cím és a felkiáltó a nézethez igazodik (js/coach/coach.js) -->
-          <header class="co-head">
+          <header class="co-head pg-full">
             <div class="co-head-text">
-              <p class="ds-eyebrow" data-coach-eyebrow>Edző</p>
-              <h2 class="co-head-title" id="title-coach" data-coach-heading>Edző</h2>
+              <p class="db-label" data-coach-eyebrow>Edző</p>
+              <h2 class="pg-title" id="title-coach" data-coach-heading>Edző</h2>
             </div>
             <div
               class="co-toggle ds-seg"
@@ -1476,75 +1481,77 @@
 
                 <!-- Van edződ: fejléc, jelzés és a négy fül -->
                 <div data-coach-thread hidden>
-                  <header class="co-coach-head">
-                    <span class="co-coach-avatar" aria-hidden="true">
-                      <svg viewBox="0 0 24 24"><use href="#icon-user" /></svg>
-                    </span>
-                    <div class="co-coach-ident">
-                      <h3 class="co-coach-name" data-coach-name>Edződ</h3>
-                      <span class="co-coach-role" data-coach-role></span>
+                  <div class="co-hero ds-card ds-card--main">
+                    <header class="co-coach-head">
+                      <span class="co-coach-avatar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><use href="#icon-user" /></svg>
+                      </span>
+                      <div class="co-coach-ident">
+                        <h3 class="co-coach-name" data-coach-name>Edződ</h3>
+                        <span class="co-coach-role" data-coach-role></span>
+                      </div>
+                      <button class="co-unlink tap-target" type="button" data-action="leave-coach">
+                        Leválás
+                      </button>
+                    </header>
+
+                    <!-- Amit az edződ a panelján jelzésként lát rólad (vagy „minden rendben") -->
+                    <div class="co-client-status" data-client-status aria-live="polite"></div>
+
+                    <div
+                      class="co-filters co-detail-tabs"
+                      role="tablist"
+                      aria-label="Az edződdel közös adatok"
+                      data-client-tabs
+                    >
+                      <button
+                        class="co-filter"
+                        type="button"
+                        role="tab"
+                        id="cl-tab-overview"
+                        aria-controls="cl-panel-overview"
+                        aria-selected="true"
+                        data-client-tab="overview"
+                      >
+                        Áttekintés
+                      </button>
+                      <button
+                        class="co-filter"
+                        type="button"
+                        role="tab"
+                        id="cl-tab-nutrition"
+                        aria-controls="cl-panel-nutrition"
+                        aria-selected="false"
+                        tabindex="-1"
+                        data-client-tab="nutrition"
+                      >
+                        Étrend
+                      </button>
+                      <button
+                        class="co-filter"
+                        type="button"
+                        role="tab"
+                        id="cl-tab-plan"
+                        aria-controls="cl-panel-plan"
+                        aria-selected="false"
+                        tabindex="-1"
+                        data-client-tab="plan"
+                      >
+                        Terv<span class="co-filter-n" data-client-offer-count hidden></span>
+                      </button>
+                      <button
+                        class="co-filter"
+                        type="button"
+                        role="tab"
+                        id="cl-tab-messages"
+                        aria-controls="cl-panel-messages"
+                        aria-selected="false"
+                        tabindex="-1"
+                        data-client-tab="messages"
+                      >
+                        Üzenetek<span class="co-filter-n" data-client-unread hidden></span>
+                      </button>
                     </div>
-                    <button class="co-unlink tap-target" type="button" data-action="leave-coach">
-                      Leválás
-                    </button>
-                  </header>
-
-                  <!-- Amit az edződ a panelján jelzésként lát rólad (vagy „minden rendben") -->
-                  <div class="co-client-status" data-client-status aria-live="polite"></div>
-
-                  <div
-                    class="co-filters co-detail-tabs"
-                    role="tablist"
-                    aria-label="Az edződdel közös adatok"
-                    data-client-tabs
-                  >
-                    <button
-                      class="co-filter"
-                      type="button"
-                      role="tab"
-                      id="cl-tab-overview"
-                      aria-controls="cl-panel-overview"
-                      aria-selected="true"
-                      data-client-tab="overview"
-                    >
-                      Áttekintés
-                    </button>
-                    <button
-                      class="co-filter"
-                      type="button"
-                      role="tab"
-                      id="cl-tab-nutrition"
-                      aria-controls="cl-panel-nutrition"
-                      aria-selected="false"
-                      tabindex="-1"
-                      data-client-tab="nutrition"
-                    >
-                      Étrend
-                    </button>
-                    <button
-                      class="co-filter"
-                      type="button"
-                      role="tab"
-                      id="cl-tab-plan"
-                      aria-controls="cl-panel-plan"
-                      aria-selected="false"
-                      tabindex="-1"
-                      data-client-tab="plan"
-                    >
-                      Terv<span class="co-filter-n" data-client-offer-count hidden></span>
-                    </button>
-                    <button
-                      class="co-filter"
-                      type="button"
-                      role="tab"
-                      id="cl-tab-messages"
-                      aria-controls="cl-panel-messages"
-                      aria-selected="false"
-                      tabindex="-1"
-                      data-client-tab="messages"
-                    >
-                      Üzenetek<span class="co-filter-n" data-client-unread hidden></span>
-                    </button>
                   </div>
 
                   <!-- Áttekintés: teendők, visszajelzés, megjegyzések, aktivitás -->
@@ -1648,7 +1655,7 @@
                   >
                     <section class="co-msg" aria-label="Üzenetváltás az edződdel">
                       <div class="co-msg-feed co-client-feed" data-client-feed></div>
-                      <form class="co-composer ds-grid" data-form="coach-message">
+                      <form class="co-composer" data-form="coach-message">
                         <label class="sr-only" for="coach-message">Üzenet az edzőnek</label>
                         <input
                           type="text"
@@ -1658,21 +1665,23 @@
                           maxlength="280"
                           autocomplete="off"
                         />
-                        <button type="submit" aria-label="Küldés">→</button>
+                        <button class="ds-cta ds-cta--icon" type="submit" aria-label="Küldés">
+                          ↑
+                        </button>
                       </form>
                     </section>
                   </div>
                 </div>
 
                 <!-- Nincs edződ: a felhasználóneved kell hozzá, azt az edző hívja meg -->
-                <p class="co-empty" data-coach-none hidden>
+                <p class="co-empty ds-card" data-coach-none hidden>
                   Nincs edződ. Meghívó: <strong data-my-username></strong>
                 </p>
               </section>
 
               <aside class="co-aside">
                 <!-- A pontszámod és a statjaid PONTOSAN úgy, ahogy az edződ látja -->
-                <section class="co-aside-block" data-client-score hidden>
+                <section class="ds-card co-aside-block" data-client-score hidden>
                   <p class="ds-eyebrow co-block-head">Az edződ panelján</p>
                   <div class="co-modal-ident co-client-ident">
                     <span class="co-modal-badge" aria-hidden="true" data-client-badge>
@@ -1688,7 +1697,7 @@
                 </section>
 
                 <!-- Átláthatóság: mit lát (és mit NEM lát) rólad az edző -->
-                <section class="co-aside-block co-client-privacy">
+                <section class="ds-card co-aside-block co-client-privacy">
                   <p class="ds-eyebrow co-block-head" data-privacy-title>Mit lát rólad az edződ?</p>
                   <ul class="co-client-privacy-list">
                     <li>Edzéseid összegzése: sorozat, heti állás, új PR-ok</li>
@@ -1710,7 +1719,7 @@
             <section class="co-kpis" data-kpis aria-label="Összesítés"></section>
 
             <div class="co-main">
-              <section class="co-list" aria-labelledby="co-athletes-title">
+              <section class="co-list ds-card" aria-labelledby="co-athletes-title">
                 <div class="co-toolbar">
                   <h3 class="co-list-title" id="co-athletes-title">
                     Sportolók <span class="co-list-count" data-athlete-count></span>
@@ -1730,10 +1739,6 @@
                   </div>
                 </div>
 
-                <div class="co-tbl-head" aria-hidden="true" data-athlete-head>
-                  <span>Sportoló</span><span>Készenlét</span><span>Sorozat</span
-                  ><span>Utolsó edzés</span><span>Pont</span><span></span>
-                </div>
                 <div class="co-rows" data-list="athletes"></div>
                 <!-- Szűrés/keresés után üres lista (a szöveget a JS adja) -->
                 <p class="co-rows-empty" data-athletes-filtered-empty hidden></p>
@@ -1756,82 +1761,92 @@
                 aria-labelledby="co-detail-title"
                 tabindex="-1"
               >
-                <button class="co-detail-back" type="button" data-action="close-athlete">
+                <button
+                  class="co-detail-back co-ghost-btn"
+                  type="button"
+                  data-action="close-athlete"
+                >
                   <span aria-hidden="true">←</span> Sportolók
                 </button>
 
-                <header class="co-detail-head">
-                  <div class="co-modal-ident">
-                    <span class="co-modal-badge" aria-hidden="true">
-                      <span class="co-modal-rating">0</span>
-                      <span class="co-modal-tag"></span>
-                    </span>
-                    <div class="co-modal-titles">
-                      <h3 class="co-detail-title" id="co-detail-title">Sportoló</h3>
-                      <span class="co-modal-tier"></span>
+                <div class="co-hero ds-card ds-card--main">
+                  <header class="co-detail-head">
+                    <div class="co-modal-ident">
+                      <span class="co-modal-badge" aria-hidden="true">
+                        <span class="co-modal-rating">0</span>
+                        <span class="co-modal-tag"></span>
+                      </span>
+                      <div class="co-modal-titles">
+                        <h3 class="co-detail-title" id="co-detail-title">Sportoló</h3>
+                        <span class="co-modal-tier"></span>
+                      </div>
                     </div>
+                    <button
+                      class="co-action co-action--danger co-detail-unlink"
+                      type="button"
+                      data-action="remove-athlete"
+                    >
+                      Kapcsolat bontása
+                    </button>
+                  </header>
+
+                  <p class="co-modal-alert" data-modal-alert hidden></p>
+
+                  <dl class="co-modal-stats co-detail-stats" data-modal-stats></dl>
+
+                  <div
+                    class="co-filters co-detail-tabs"
+                    role="tablist"
+                    aria-label="Sportoló adatai"
+                  >
+                    <button
+                      class="co-filter"
+                      type="button"
+                      role="tab"
+                      id="co-tab-overview"
+                      aria-controls="co-panel-overview"
+                      aria-selected="true"
+                      data-tab="overview"
+                    >
+                      Áttekintés
+                    </button>
+                    <button
+                      class="co-filter"
+                      type="button"
+                      role="tab"
+                      id="co-tab-nutrition"
+                      aria-controls="co-panel-nutrition"
+                      aria-selected="false"
+                      tabindex="-1"
+                      data-tab="nutrition"
+                    >
+                      Táplálkozás
+                    </button>
+                    <button
+                      class="co-filter"
+                      type="button"
+                      role="tab"
+                      id="co-tab-plan"
+                      aria-controls="co-panel-plan"
+                      aria-selected="false"
+                      tabindex="-1"
+                      data-tab="plan"
+                    >
+                      Terv
+                    </button>
+                    <button
+                      class="co-filter"
+                      type="button"
+                      role="tab"
+                      id="co-tab-messages"
+                      aria-controls="co-panel-messages"
+                      aria-selected="false"
+                      tabindex="-1"
+                      data-tab="messages"
+                    >
+                      Üzenetek<span class="co-filter-n" data-tab-unread hidden></span>
+                    </button>
                   </div>
-                  <button
-                    class="co-action co-action--danger co-detail-unlink"
-                    type="button"
-                    data-action="remove-athlete"
-                  >
-                    Kapcsolat bontása
-                  </button>
-                </header>
-
-                <p class="co-modal-alert" data-modal-alert hidden></p>
-
-                <dl class="co-modal-stats co-detail-stats" data-modal-stats></dl>
-
-                <div class="co-filters co-detail-tabs" role="tablist" aria-label="Sportoló adatai">
-                  <button
-                    class="co-filter"
-                    type="button"
-                    role="tab"
-                    id="co-tab-overview"
-                    aria-controls="co-panel-overview"
-                    aria-selected="true"
-                    data-tab="overview"
-                  >
-                    Áttekintés
-                  </button>
-                  <button
-                    class="co-filter"
-                    type="button"
-                    role="tab"
-                    id="co-tab-nutrition"
-                    aria-controls="co-panel-nutrition"
-                    aria-selected="false"
-                    tabindex="-1"
-                    data-tab="nutrition"
-                  >
-                    Táplálkozás
-                  </button>
-                  <button
-                    class="co-filter"
-                    type="button"
-                    role="tab"
-                    id="co-tab-plan"
-                    aria-controls="co-panel-plan"
-                    aria-selected="false"
-                    tabindex="-1"
-                    data-tab="plan"
-                  >
-                    Terv
-                  </button>
-                  <button
-                    class="co-filter"
-                    type="button"
-                    role="tab"
-                    id="co-tab-messages"
-                    aria-controls="co-panel-messages"
-                    aria-selected="false"
-                    tabindex="-1"
-                    data-tab="messages"
-                  >
-                    Üzenetek<span class="co-filter-n" data-tab-unread hidden></span>
-                  </button>
                 </div>
 
                 <!-- Áttekintés: visszajelzés, gyakorlat-megjegyzések, aktivitás -->
@@ -1984,7 +1999,11 @@
                           <span class="co-total-value" data-total-value></span>
                           <span class="co-total-delta" data-total-delta></span>
                         </div>
-                        <div class="co-total-track" data-total-track aria-hidden="true">
+                        <div
+                          class="co-total-track ds-bar ds-bar--thin"
+                          data-total-track
+                          aria-hidden="true"
+                        >
                           <span class="co-total-fill"></span>
                         </div>
                       </div>
@@ -1994,7 +2013,11 @@
                           <span class="co-total-value" data-total-value></span>
                           <span class="co-total-delta" data-total-delta></span>
                         </div>
-                        <div class="co-total-track" data-total-track aria-hidden="true">
+                        <div
+                          class="co-total-track ds-bar ds-bar--thin"
+                          data-total-track
+                          aria-hidden="true"
+                        >
                           <span class="co-total-fill"></span>
                         </div>
                       </div>
@@ -2086,7 +2109,7 @@
                 >
                   <section class="co-msg" aria-label="Üzenetváltás a sportolóval">
                     <div class="co-msg-feed" data-msg-feed></div>
-                    <form class="co-composer ds-grid" data-form="athlete-message">
+                    <form class="co-composer" data-form="athlete-message">
                       <label class="sr-only" for="athlete-message">Üzenet a sportolónak</label>
                       <input
                         type="text"
@@ -2096,7 +2119,9 @@
                         maxlength="280"
                         autocomplete="off"
                       />
-                      <button type="submit" aria-label="Küldés">→</button>
+                      <button class="ds-cta ds-cta--icon" type="submit" aria-label="Küldés">
+                        ↑
+                      </button>
                     </form>
                   </section>
                 </div>
@@ -2105,18 +2130,18 @@
               <aside class="co-aside">
                 <!-- Állapot: riasztás-összegzés vagy „minden rendben" (js/coach/coach-view.js tölti fel) -->
                 <section
-                  class="co-aside-block"
+                  class="ds-card co-aside-block"
                   data-banner
                   aria-live="polite"
                   aria-label="Sportolók állapota"
                 ></section>
 
-                <section class="co-aside-block" data-messages-block hidden>
+                <section class="ds-card co-aside-block" data-messages-block hidden>
                   <p class="ds-eyebrow co-block-head">Legutóbbi üzenetek</p>
                   <div data-coach-messages></div>
                 </section>
 
-                <section class="co-aside-block co-invite-block">
+                <section class="ds-card co-aside-block co-invite-block">
                   <p class="ds-eyebrow">Sportoló meghívása</p>
                   <form class="co-invite-form" data-form="invite-athlete">
                     <label class="sr-only" for="co-invite-username">Sportoló felhasználóneve</label>
@@ -2129,7 +2154,7 @@
                       autocomplete="off"
                       spellcheck="false"
                     />
-                    <button type="submit">Meghívás<span aria-hidden="true">→</span></button>
+                    <button class="ds-btn" type="submit">Meghívás</button>
                   </form>
                   <p class="co-invite-hint">A sportoló a saját Edző oldalán fogadja el.</p>
 
@@ -3837,8 +3862,6 @@
     </template>
 
     <template id="tpl-athlete-card">
-      <!-- Mobilon kártyás blokk, ≥820px-en táblázatsor: a .co-stats ott
-         display: contents, a statok a sor rácsának oszlopaiba kerülnek. -->
       <button class="co-row" type="button" aria-haspopup="dialog">
         <span class="co-who">
           <span class="co-avatar" aria-hidden="true">
@@ -3858,7 +3881,6 @@
           <span class="co-score-num">0</span>
           <span class="co-score-tag"></span>
         </span>
-        <span class="co-chev" aria-hidden="true">→</span>
       </button>
     </template>
 
