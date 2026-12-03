@@ -147,7 +147,7 @@ public/          statikus frontend (a szerver innen szolgálja ki)
                  Mappa = funkció (az app egy oldala vagy oldalcsoportja). Benne x.js a
                  vezérlő, x-view.js a kirajzolás (adat → DOM) — ha együtt ≤ ~400 sor,
                  egy fájl.
-    app/         indulás, hash-router, húzható nav gyűrű, keret (fejléc, gyorsbillentyűk, harang)
+    app/         indulás, hash-router, navigáció (navsáv vagy navkarika), keret (fejléc, gyorsbillentyűk, harang)
     app/init.js  a vezérlők felépítése és összekötése
     shared/      amit legalább két funkció használ, és egyiket sem ismeri: api réteg, DOM- és
                  formázó-segédek, preferenciák, toast, modálok, ± léptető, diagram, készenlét-skálák
@@ -600,13 +600,25 @@ sportolónál lévő példányt.
 Minden végpont ellenőrzi, hogy a hívó a kapcsolat melyik oldala: a `linkId`
 önmagában semmire nem jogosít (`server/coach.test.js`).
 
+## Felület — kinézet és navigáció
+
+| Szélesség  | Navigáció                                              |
+| ---------- | ------------------------------------------------------ |
+| < 720px    | alsó navsáv, vagy a Beállításokban választva navkarika |
+| 720–1179px | fülsáv a fejléc alatt                                  |
+| ≥ 1180px   | bal oldalsáv                                           |
+
+Telefonon az Edző az üzenet gombról, a Profil az avatarról nyílik. A piros
+(`.ds-cta`) csak a képernyő fő gombjáé; ezt és a töréspontokat a
+`tests/public/css/style-rules.test.js` őrzi.
+
 ## Felület — akadálymentesség és érintés
 
 A frontend néhány szabályt szándékosan tokenszinten tart be, hogy ne
 komponensenként kelljen újratárgyalni:
 
 - **Kontraszt.** A halvány szövegrétegek (`--text-muted`, `--text-faint`) a
-  `--c-bg` háttéren 5,3:1 és 6,3:1 — mindkettő WCAG AA fölött. Az ennél
+  `--c-bg` háttéren 6:1 fölött vannak (WCAG AA: 4,5:1). Az ennél
   halványabb fehér-alfák (`--fg-40` és lejjebb) **csak keretre és díszítésre**
   használhatók, szövegre nem.
 - **Beviteli mezők betűmérete.** Minden `input` legalább `--fs-input` (16px):
@@ -614,7 +626,7 @@ komponensenként kelljen újratárgyalni:
 - **Érintési célterület.** A kis ikongombok a `.tap-target` osztályt kapják: egy
   láthatatlan pszeudoelem 44×44px-re tágítja a találati felületet a vizuális
   méret változtatása nélkül. Ahol két gomb közel ül, a `--tap` egyedileg
-  szűkíthető, hogy a felületek ne fedjenek át (lásd a szett-sor pipa/✕ párosát).
+  szűkíthető, hogy a felületek ne fedjenek át (lásd a gyakorlat-kártya fejlécét).
 - **Fókusz.** A `:focus-visible` keret minden interaktív elemen látszik; a
   szövegmezők csak egérrel/érintéssel veszítik el (`:not(:focus-visible)`).
 - **Oldalváltás.** A router görgetést és fókuszt is átvisz az új oldal

@@ -373,9 +373,7 @@ async function migrateLocalName(user) {
    ====================================================================== */
 
 function setupDashboard(settingsModal) {
-  /* MINDEN beállítás-gomb, nem csak az első: a fogaskerék az áttekintőn és a
-     „Beállítások" a profiloldalon is ide fut. A $ (első találat) itt némán
-     kihagyta volna a másikat.
+  /* MINDEN beállítás-gomb (a profilon kettő van), nem csak az első.
      A settingsModal null lehet, ha a betöltése hibázott — a gomb ilyenkor inaktív. */
   $$('[data-action="settings"]').forEach((btn) => {
     btn.addEventListener('click', () => settingsModal?.open());

@@ -182,7 +182,7 @@
 }
 
 /* ---- Napi cél ---- */
-.nu-goal .nu-head {
+.nu-goal .nu-head:has(.nu-goal-edit:not([hidden])) {
   align-items: center;
   margin: -12px 0 0;
 }

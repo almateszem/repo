@@ -36,3 +36,38 @@ test('fő gombok oldalanként', () => {
     assert.equal(actual[page], count, `${page}: ${actual[page]} piros gomb`);
   }
 });
+
+const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('piros csak a fő gombon', () => {
+  const offenders = [];
+  for (const name of cssFiles) {
+    const css = withoutComments(read(`css/${name}`));
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const isAllowed = selector.includes('.ds-cta') || selector.trim() === ':root';
+      if (body.includes('var(--c-accent') && !isAllowed) {
+        offenders.push(`${name}: ${selector.trim()}`);
+      }
+    }
+    if (name !== '01-alap.css' && /c8102e/i.test(css)) offenders.push(`${name}: c8102e`);
+  }
+  for (const path of readdirSync(new URL('js/', publicDir), { recursive: true })) {
+    if (
+      path.endsWith('.js') &&
+      /c8102e/i.test(readFileSync(new URL(`js/${path}`, publicDir), 'utf8'))
+    ) {
+      offenders.push(`js/${path}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('csak az új töréspontok', () => {
+  const allowed = new Set(['380', '400', '520', '719', '720', '1179', '1180']);
+  const offenders = cssFiles.flatMap((name) =>
+    [...withoutComments(read(`css/${name}`)).matchAll(/\((?:min|max)-width:\s*([\d.]+)px\)/g)]
+      .filter(([, width]) => !allowed.has(width))
+      .map(([query]) => `${name}: ${query}`),
+  );
+  assert.deepEqual(offenders, []);
+});

@@ -1,68 +1,23 @@
 /* ==========================================================================
-   Podium — frontend foundation
+   Podium — stíluslapok
    --------------------------------------------------------------------------
-   Tartalomjegyzék — a szakaszok a fájlokban, a betöltés (index.html <link>)
-   sorrendjében. A kaszkád ezen a sorrenden múlik: a fájlok sorrendje nem
-   cserélhető fel. Minden prefix egy fájlban él; a kivételeknél (az 01 közös
-   receptjei, oldal-kontextusú felülírások) a szabály mellett komment áll.
-     css/01-alap.css
-       1.  Design tokenek (:root)
-       2.  Base és reset
-       2b. Műszerfal-tipográfia — címkék és mérőszámok
-       2c. Dizájn-primitívek — a prototípus újrahasznált építőelemei (ds-*)
-       2d. Saját lenyíló (ds-select) — a natív <select> helyett
-       3.  Akadálymentességi segédosztályok (+ .tap-target: érintési célterület)
-       4.  App layout és oldalváltás
-       5.  Oszlopdiagram (megosztott komponens, chart-*) + beúszás
-     css/02-attekinto.css
-       6.  Dashboard (db-*, chrome-*)
-       6b. Áttekintő — desktop-elrendezés és mikro-animációk
-     css/03-edzesnaplo.css
-       7.  Workout logger (wk-*)
-       7b. Automatikus mentés, heti összevetés, PR-lista és -modál (pr-*),
-           befejezés-gomb (wk-finish)
-     css/04-taplalkozas-tervek.css
-       8.  Nutrition tracker (nu-*)
-       9.  Tervek (pl-*)
-       9b. Víz, napi cél, étkezések, naplósor-műveletek, terv-biztonság,
-           desktop-rács
-     css/05-edzoi-panel.css
-      10.  Edzői panel — állapot-sáv, sportoló-kártyák, üzenet-buborékok (co-*)
-      19.  Sportoló részletnézet (co-detail-*, co-modal-*, co-action, co-msg,
-           co-note-*, co-meal*, co-total-*, co-goal-*, co-feedback-*)
-     css/06-navigacio-modalok.css
-      11.  Nav ring — mobil/tablet navigáció (nav-*, nl)
-      12.  Side nav — desktop navigáció (side-nav-*)
-      13.  Modálok — közös alap: technika videó + beállítások (video-modal-*, settings-modal-*)
-      13b. Megerősítő ablak — adatvesztéssel járó műveletekhez (confirm-modal-*)
-      14.  Toast értesítések (toast-*) + modál finom zárása
-      15.  Breakpointok: ≥1180px (sidebar), ≥1280px (oldal-szélességek, kétoszlopos lapok)
-     css/07-ertesitesek-beallitasok.css
-      16.  Kártya-hoverek és értesítés-panel (notif-*)
-      17.  Beállítások modal tartalma (st-*)
-      17b. Beállítások — fiók, szakasz-tipp; értesítés-panel desktopon
-     css/08-flow-oldalak.css
-      22b. Terv-építő flow-oldal (pb-*)
-      23.  Gyakorlat-választó flow-oldal (ep-*)
-     css/09-edzo-nezetek-osszegzo.css
-      20.  Edző oldal — a két nézet: nézetváltó, kliens chat, meghívók, üres állapotok
-           (co-toggle, co-view, co-coach-*, co-invite-*, co-client-feed, co-empty)
-      20b. Edző oldal — sportolói nézet (co-client-*)
-      21.  Edzés-összegző oldal (su-*)
-      21b. Edzés-összegző — saját jegyzet és visszajelzés az edzőnek
-     css/10-regeneracio.css
-      22.  Regeneráció — Recovery Engine oldal (rc-*)
-      22b. Testsúly-grafikon, testmérés-űrlap és -lista, súlynapló
-     css/11-etel-checkin.css
-      24.  Étel részlet-modál (fd-*)
-      25.  Napi check-in varázsló (ci-*) + készenlét-javaslat (ad-*)
-     css/12-belepo-profil-sajat-etel.css
-      26.  Belépő képernyő (au-*)
-      27.  Profiloldal (pf-*)
-      27b. Profil — kétoszlopos elrendezés és edzői felmérés (pf-assess-*)
-      28.  Saját étel modál (cf-*) + vonalkód-olvasó (sc-*)
-     css/13-testterkep.css
-      29.  Testtérkép (bm-*) — a check-in és a Regeneráció közös emberkéje
+   A fájlok sorrendje (index.html <link>) a kaszkád része, nem cserélhető fel.
+     01-alap.css                      változók, közös elemek (ds-*), oldalrács (pg-*)
+     02-attekinto.css                 fejléc (chrome-*), Áttekintés (db-*)
+     03-edzesnaplo.css                Edzés (wk-*)
+     04-taplalkozas-tervek.css        Táplálkozás (nu-*), Tervek (pl-*)
+     05-edzoi-panel.css               Edző (co-*)
+     06-navigacio-modalok.css         navigáció, navkarika, ablakok, toast
+     07-ertesitesek-beallitasok.css   értesítések (notif-*), beállítások (st-*)
+     08-flow-oldalak.css              terv-építő (pb-*), választók (ep-*)
+     09-edzo-nezetek-osszegzo.css     edzés-összegző (su-*)
+     10-regeneracio.css               Regeneráció (rc-*)
+     11-etel-checkin.css              étel-ablak (fd-*), check-in (ci-*), javaslat (ad-*)
+     12-belepo-profil-sajat-etel.css  belépő (au-*), Profil (pf-*), saját étel (cf-*, sc-*)
+     13-testterkep.css                testtérkép (bm-*)
+     14-programozo.css                blokkos programozó (pgm-*, fw-*), futtatás (pr-*)
+
+   Szélességek: telefon < 720px, tablet 720–1179px, asztali ≥ 1180px.
    ========================================================================== */
 
 /* ==========================================================================
@@ -72,17 +27,11 @@
   /* Szín — alap paletta */
   --c-bg: #0b0c0e;
   --c-bg-deep: #0a0a0b;
-  --c-bg-raised: #1b1c20;
   --c-neutral: #3a3a3c;
   --c-paper: #f4f3f1;
   --c-paper-bright: #ffffff;
   --c-ink: #111111;
-  /* Kiemelés és riasztás SZÁNDÉKOSAN két külön token. Korábban egyetlen
-     --c-accent (#e0435a) volt mindkettő: a márkajel (.au-brand, mentés
-     gombok) és a vészjelzés (.au-error, „letiltva", alacsony készenlét) is.
-     A kettő szétválasztva marad, még ha most mindkettő vörös is: a jelentésük
-     különbözik, és a kiemelés színe a dizájnnal együtt változhat — a
-     vészjelzésé nem. A --c-accent a terv bordója (#c8102e). */
+  /* Az akcent csak a fő gombé (.ds-cta); a hiba és a törlés a riasztásszíné. */
   --c-accent: #c8102e;
   --c-alert: #e0435a;
   --c-ok: #4ad295;
@@ -96,10 +45,7 @@
      a token azért van, hogy a szabályoknak ne kelljen tudniuk, épp melyik
      akcentus van érvényben. */
   --on-accent: #ffffff;
-  --c-accent-dim: rgba(200, 16, 46, 0.16);
-  --c-accent-line: rgba(200, 16, 46, 0.45);
   --c-alert-dim: rgba(224, 67, 90, 0.12);
-  --c-alert-line: rgba(224, 67, 90, 0.38);
   /* Szuperszett-jelölés. Szándékosan NEM az accent: azt a PR-jelvény pulzálása
      foglalja, a két jelzés pedig egy kártyán is találkozhat. */
   --c-superset: #5aa9e6;
@@ -140,7 +86,6 @@
   --fg-70: rgba(255, 255, 255, 0.7);
   --fg-60: rgba(255, 255, 255, 0.6);
   --fg-55: rgba(255, 255, 255, 0.55);
-  --fg-50: rgba(255, 255, 255, 0.5);
   --fg-45: rgba(255, 255, 255, 0.45);
   --fg-40: rgba(255, 255, 255, 0.4);
   --fg-30: rgba(255, 255, 255, 0.3);
@@ -150,30 +95,20 @@
   --fg-10: rgba(255, 255, 255, 0.1);
   --fg-08: rgba(255, 255, 255, 0.08);
   --fg-06: rgba(255, 255, 255, 0.06);
-  /* A háttér-ragyogások színe: a piros kiemelőszín (--c-accent, #c8102e)
-     halvány árnyalata. Korábban kékes volt (rgba(1, 108, 150, .295)), de az
-     nem illett a szürke alaphoz és a piros kiemelőszínhez. */
+  /* A háttér-ragyogások színe, ha nincs WebGL. */
   --fg-05: rgba(200, 16, 46, 0.13);
   --fg-04: rgba(255, 255, 255, 0.04);
 
   /* Szín — szemantikus aliasok */
-  --surface-card: var(--fg-04);
-  --surface-soft: var(--hair-soft);
   --surface-input: var(--fg-06);
   --surface-hover: var(--fg-08);
   --surface-strong: var(--fg-10);
-  --border-card: var(--hair);
-  --border-strong: var(--fg-15);
   --text-primary: var(--fg-100);
   --text-secondary: var(--fg-85);
   /* A halvány szövegrétegek WCAG AA-ra hangolva a --c-bg (#0d0d0f) háttéren:
      .5 → 5.35:1, .55 → 6.25:1. A korábbi --text-faint (.4) 3.8:1-et adott, és
      éppen a legkisebb (10–11px-es) feliratokon ült — a legrosszabb párosítás. */
   --text-muted: var(--fg-60);
-  /* A prototípus harmadlagos szintje (fehér .34) információt hordozó
-     szövegre nem elég — a 10–11px-es feliratokon 3:1 alá esne. Ezért a
-     .34 csak dekoratív elemre megy (pl. a % jel egy nagy szám mellett),
-     saját szabályban; címke ide sosem kerül. */
   --text-faint: var(--fg-55);
 
   /* Tipográfia */
@@ -184,7 +119,6 @@
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
   --ls-label: 0.14em;
   --ls-label-tight: 0.1em;
-  --ls-display: -0.025em;
   --fs-2xs: 11px; /* 10px volt — a kisbetűs feliratok a halvány színnel együtt olvashatatlanok voltak */
   --fs-xs: 12px;
   --fs-sm: 12px;
@@ -197,7 +131,6 @@
   --fs-4xl: 22px;
   --fs-5xl: 28px;
   --fs-display: clamp(40px, 12vw, 56px);
-  --fs-quote: clamp(20px, 5.5vw, 26px);
 
   /* Térköz-skála: 4 / 6 / 8 / 10 / 12 / 14 / 16 / 18 / 20 / 22 / 24 / 28 / 32 / 40 / 48 / 56 */
   --sp-1: 4px;
@@ -215,20 +148,11 @@
   --sp-13: 32px;
   --sp-14: 40px;
   --sp-15: 48px;
-  --sp-16: 56px;
 
-  /* Sugarak. A --r-2xs…--r-3xl a régi szabályok nevei: belső elem vagy kártya. */
+  /* Sugarak */
   --r-card: 26px;
   --r-tile: 16px;
   --r-pill: 999px;
-  --r-2xs: var(--r-tile);
-  --r-xs: var(--r-tile);
-  --r-sm: var(--r-tile);
-  --r-md: var(--r-tile);
-  --r-lg: var(--r-tile);
-  --r-xl: var(--r-card);
-  --r-2xl: var(--r-card);
-  --r-3xl: var(--r-card);
   --r-full: 50%;
 
   /* Árnyék és scrim */
@@ -274,7 +198,7 @@
    color-scheme-en túl, hogy a szerkezet készen álljon, és később EGY helyen
    legyen mit írni.
 
-   Kitöltendő: --c-bg, --c-bg-deep, --c-bg-raised, --surface-panel, --hair,
+   Kitöltendő: --c-bg, --c-bg-deep, --surface-*, --hair,
    --hair-soft, és a --fg-* alfa-skála fekete alfára fordítva. Minden más
    token (accent, alert, tier-ek, tipográfia, térköz, sugarak, z-rétegek)
    témától független — azokat ide NEM kell átmásolni.
@@ -577,21 +501,6 @@ input:focus:not(:focus-visible) {
   gap: var(--sp-3);
 }
 
-/* Szekció: nincs háttér, nincs keret, csak felső elválasztó.
-
-   A vonalat SZÁNDÉKOSAN a szomszéd-szelektor adja, nem egy
-   `:first-child` kivétel: az csak akkor működne, ha a szekciók a szülő
-   EGYETLEN gyerekei — egy cím vagy egy üres-állapot a lista elején már
-   megtörné, és az első szekció fölött ott maradna a felesleges vonal. */
-.ds-section {
-  padding-top: var(--sp-11);
-}
-
-.ds-section + .ds-section {
-  border-top: 1px solid var(--hair);
-  margin-top: var(--sp-11);
-}
-
 /* Felkiáltó: a szekciók és a lapok fölötti mono címke. */
 .ds-eyebrow {
   margin: 0;
@@ -891,7 +800,7 @@ input:focus:not(:focus-visible) {
 
 .ds-icon-del--inline {
   padding: var(--sp-2);
-  border-radius: var(--r-md);
+  border-radius: var(--r-tile);
   font: inherit;
 }
 
@@ -1032,7 +941,7 @@ input:focus:not(:focus-visible) {
   background: var(--c-paper);
   color: var(--c-ink);
   padding: var(--sp-3) var(--sp-5);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-tile);
   font-size: var(--fs-md);
   font-weight: 600;
   text-decoration: none;
