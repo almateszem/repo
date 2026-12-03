@@ -451,7 +451,6 @@ input.wk-chip:focus-visible {
    A check-in varázsló (.ci-*) is kimarad — az az űrlap változatlan marad. */
 
 .db-label,
-.db-stat-unit,
 .nu-summary-unit,
 .nu-macro-unit,
 .rc-unit,
@@ -577,6 +576,17 @@ input.wk-chip:focus-visible {
   letter-spacing: var(--ls-label-tight);
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* Megbízhatósági szint színe. */
+.ds-pill[data-level='high'] {
+  background: rgba(74, 210, 149, 0.14);
+  color: var(--c-ok);
+}
+
+.ds-pill[data-level='medium'] {
+  background: rgba(232, 163, 61, 0.14);
+  color: var(--c-pain);
 }
 
 /* Semleges gomb: minden művelet, ami nem a képernyő fő teendője. */
@@ -1198,6 +1208,13 @@ body:has(> .bg-waves) .au-screen {
   padding: var(--sp-5) var(--sp-7) var(--nav-clearance);
 }
 
+/* Egy hasáb egymás alatti kártyái. */
+.pg-stack {
+  display: grid;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
 @media (min-width: 720px) {
   :root {
     --page-max: 680px;
@@ -1305,12 +1322,8 @@ body:has(> .bg-waves) .au-screen {
   overflow: hidden;
 }
 
-/* Terhelés-trend az áttekintőn: mobilon csak az utolsó hét látszik. A szerver
-   mind a 14 napot küldi, hogy a skála a két nézetben azonos maradjon; itt a
-   régebbi hetet rejtjük el, nem külön lekéréssel. A szabály SZÁNDÉKOSAN a
-   keskeny nézetre van szűkítve, nem desktopon felülírva: a `display` itt nem
-   írható vissza egy szóval, mert az oszlopok flex-elemek. */
-@media (max-width: 1179px) {
+/* Terhelés-trend az áttekintőn: telefonon csak az utolsó hét látszik. */
+@media (max-width: 719px) {
   .db-trend .chart-bars span:nth-child(-n + 7),
   .db-trend .chart-labels span:nth-child(-n + 7) {
     display: none;

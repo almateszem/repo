@@ -16,5 +16,5 @@ test('a telefonos navigáció alapból navsáv, ismeretlen mentett értéknél i
 test('a választás mentődik és azonnal látszik', () => {
   setPhoneNav('ring');
   assert.equal(prefs.get('phoneNav'), 'ring');
-  assert.equal(document.body.dataset.phoneNav, 'ring');
+  assert.equal(globalThis.document.body.dataset.phoneNav, 'ring');
 });

@@ -12,13 +12,12 @@ import { animateNumber, formatNumber, formatWhole } from '../shared/format.js';
 import { prefs } from '../shared/prefs.js';
 import { paintChromeDate, paintChromeName } from '../shared/chrome-identity.js';
 import { renderChart } from '../shared/chart.js';
-import { hasReadiness } from '../shared/readiness.js';
+import { CONFIDENCE_LABELS, hasReadiness } from '../shared/readiness.js';
 import { navigate, onPageShow } from '../app/router.js';
 import { DETAILS_ON_RECOVERY, dashboardQuote } from '../recovery/recovery-map.js';
 import { showToast } from '../shared/toast.js';
 
-/** Mobilon ennyi gyakorlat látszik a mai edzésből; a többit a „+ N további"
-    nyitja. Desktopon a CSS mindet mutatja. */
+/** Ennyi gyakorlat látszik a mai edzésből; a többit a „+ N további” nyitja. */
 const TODAY_PREVIEW = 3;
 
 /** A mai edzés listája le van-e nyitva. A modulban él, hogy egy újrarender
@@ -69,22 +68,25 @@ function renderDailyStats(dailyStats) {
     if (el) el.textContent = value;
   };
   setText('[data-daily="calories"]', dailyStats.calories);
-  setText('[data-daily="caloriesTarget"]', '/' + dailyStats.caloriesTarget);
+  setText('[data-daily="caloriesTarget"]', ` / ${dailyStats.caloriesTarget} kcal`);
   setText('[data-daily="protein"]', dailyStats.protein);
   setText('[data-daily="carbs"]', dailyStats.carbs);
   setText('[data-daily="fat"]', dailyStats.fat);
   // Literben, egy tizedessel (vesszővel) — a Táplálkozás oldal vízmérőjével egyezően.
   setText('[data-daily="water"]', formatNumber((Number(dailyStats.waterMl) || 0) / 1000));
 
-  /* A kalóriasáv. 100 százalékon megáll: a cél felé jóval túl is lehet enni,
-     de egy túlcsorduló sáv csak széttörné az elrendezést — a túlevés a
-     számokból látszik, nem a sáv hosszából. */
-  const fill = $('[data-daily-fill]');
-  if (fill) {
-    const target = Number(dailyStats.caloriesTarget) || 0;
-    const pct = target > 0 ? Math.min(100, (dailyStats.calories / target) * 100) : 0;
-    fill.style.width = `${pct}%`;
-  }
+  /* A sávok 100 százaléknál megállnak: a túlevés a számokból látszik. Fehérje-
+     cél nélkül a csempe csak az értéket mutatja. */
+  const setFill = (selector, value, target) => {
+    const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0;
+    $(selector)?.style.setProperty('--w', `${pct}%`);
+  };
+  const proteinTarget = Number(dailyStats.proteinTarget) || 0;
+  setFill('[data-daily-fill]', dailyStats.calories, Number(dailyStats.caloriesTarget) || 0);
+  setFill('[data-protein-fill]', dailyStats.protein, proteinTarget);
+  setText('[data-daily="proteinTarget"]', proteinTarget ? ` / ${proteinTarget}g` : 'g');
+  const proteinBar = $('[data-protein-bar]');
+  if (proteinBar) proteinBar.hidden = !proteinTarget;
 }
 
 /** A napi check-in emlékeztető ki/be kapcsolása az áttekintőn. A gomb csak
@@ -140,6 +142,14 @@ function paintDashboard(dashboardData) {
     if (box) box.style.width = '';
   }
 
+  const confidence = $('[data-db-confidence]');
+  if (confidence) {
+    const level = dashboardData.readinessConfidence;
+    confidence.textContent = CONFIDENCE_LABELS[level] ?? '';
+    confidence.dataset.level = level ?? '';
+    confidence.hidden = !readinessKnown || !CONFIDENCE_LABELS[level];
+  }
+
   // A check-in emlékeztető gomb. A check-in mentése renderDashboard-ot hív,
   // így a gomb azonnal eltűnik — újratöltés nélkül.
   syncCheckinCta(dashboardData.checkinPresent);
@@ -159,7 +169,7 @@ function paintDashboard(dashboardData) {
   setText('[data-cta-label]', todayDone ? 'Új edzés' : 'Edzés indítása');
   // Kész mai edzés után a gomb nem piros: az „Új edzés" ne sürgessen.
   const cta = $('[data-action="open-workout"]');
-  if (cta) cta.className = todayDone ? 'db-cta' : 'db-cta db-cta--primary';
+  if (cta) cta.className = todayDone ? 'db-start ds-btn' : 'db-start ds-cta';
 
   /* A mai edzés gyakorlat-előnézete. A lista a szervertől készen jön
      (workoutPlan): a sorozat/ismétlés/súly összefűzése ott történik, hogy a
@@ -170,7 +180,7 @@ function paintDashboard(dashboardData) {
     sideList.replaceChildren(
       ...exercises.map((exercise, index) => {
         const li = document.createElement('li');
-        // A 4.-től a mobil csak lenyitva mutatja (CSS: .db-side-item--extra).
+        // A 4.-től csak lenyitva látszik (CSS: .db-side-item--extra).
         li.className = index < TODAY_PREVIEW ? 'db-side-item' : 'db-side-item db-side-item--extra';
 
         const no = document.createElement('span');
@@ -221,8 +231,7 @@ function paintDashboard(dashboardData) {
   }
 }
 
-/** A mobil „+ N további gyakorlat" / „− Kevesebb" gomb és a lista nyitott
-    állapota. Desktopon a CSS rejti a gombot, és minden sor látszik. */
+/** A „+ N további gyakorlat” / „− Kevesebb” gomb és a lista nyitott állapota. */
 function paintTodayToggle(count) {
   const list = $('[data-list="today-exercises"]');
   const toggle = $('[data-action="toggle-today"]');
