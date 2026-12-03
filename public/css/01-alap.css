@@ -260,9 +260,6 @@
   --fs-input: 16px;
 
   /* Layout méretek */
-  --page-max: 480px;
-  --page-max-desktop: 640px;
-  --page-max-wide: 760px;
   --sidebar-width: 240px;
   /* Alsó hely a telefonos navigációnak; nagyobb szélességen csak lapmargó. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -1225,10 +1222,11 @@ body:has(> .bg-waves) .au-screen {
   background: transparent;
 }
 
+/* Egyhasábos alap: a folyamat-oldalaké. A fő oldalak a .pg-grid-et kapják. */
 .app-page {
-  max-width: var(--page-max);
+  max-width: 720px;
   margin: 0 auto;
-  padding: var(--sp-12) var(--sp-10) var(--nav-clearance);
+  padding: var(--sp-5) var(--sp-7) var(--nav-clearance);
   animation: page-in var(--t-slow);
 }
 
@@ -1239,7 +1237,6 @@ body:has(> .bg-waves) .au-screen {
   gap: var(--sp-5);
   align-items: start;
   max-width: none;
-  padding: var(--sp-5) var(--sp-7) var(--nav-clearance);
 }
 
 /* Oldalcím. */
@@ -1262,13 +1259,15 @@ body:has(> .bg-waves) .au-screen {
 
 @media (min-width: 720px) {
   :root {
-    --page-max: 680px;
     --nav-clearance: 64px;
+  }
+
+  .app-page {
+    padding: var(--sp-5) var(--sp-13) 64px;
   }
 
   .app-page.pg-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: var(--sp-5) var(--sp-13) 64px;
   }
 
   .pg-grid > .pg-full {
@@ -1277,9 +1276,12 @@ body:has(> .bg-waves) .au-screen {
 }
 
 @media (min-width: 1180px) {
+  .app-page {
+    padding: var(--sp-14) var(--sp-15) 64px;
+  }
+
   .app-page.pg-grid {
     max-width: 1120px;
-    padding: var(--sp-14) var(--sp-15) 64px;
   }
 }
 

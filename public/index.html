@@ -945,7 +945,7 @@
            és a szabályok. A tartalmat a js/program/program-builder.js építi.
            ================================================================ -->
         <section
-          class="app-page pgm-page pg-wide"
+          class="app-page pgm-page"
           data-page="program-builder"
           aria-labelledby="title-program-builder"
           hidden
@@ -960,7 +960,7 @@
               ←
             </button>
             <p class="pb-eyebrow ds-eyebrow">Blokkos program</p>
-            <button class="pgm-side-toggle" type="button" data-action="program-side">
+            <button class="pgm-side-toggle ds-btn" type="button" data-action="program-side">
               ▦ Blokktár
             </button>
           </header>
@@ -2158,7 +2158,7 @@
              volument írt ide, de az összegzőn nincs ilyen adat — a volumen a
              heti összehasonlításé az Edzés oldalon.) Az időtartam alatta,
              sorként: kísérő adat, nem eredmény. -->
-          <div class="su-stats" aria-label="Edzés-összegzés">
+          <div class="su-stats ds-card ds-card--main" aria-label="Edzés-összegzés">
             <div class="su-hero" style="--i: 0">
               <p class="su-hero-value ds-display">
                 <span data-su-sets-done>0</span
@@ -2178,7 +2178,12 @@
              edzés MOST zárult le (van mentett azonosító) ÉS van edződ —
              magadnak visszajelzést küldeni értelmetlen volna. A nehézség és a
              közérzet strukturált mező (1-5), a megjegyzés szabad szöveg. -->
-          <section class="su-feedback" data-su-feedback hidden aria-labelledby="su-feedback-title">
+          <section
+            class="su-feedback ds-card"
+            data-su-feedback
+            hidden
+            aria-labelledby="su-feedback-title"
+          >
             <h3 class="su-feedback-title" id="su-feedback-title">Hogy ment?</h3>
             <p class="su-feedback-lead" data-su-feedback-lead>Az edződ ezt látni fogja.</p>
 
@@ -2187,14 +2192,14 @@
 
               <label class="sr-only" for="su-feedback-note">Megjegyzés az edzőnek</label>
               <textarea
-                class="su-feedback-note"
+                class="su-feedback-note ds-input"
                 id="su-feedback-note"
                 rows="2"
                 maxlength="500"
                 placeholder="Bármi, amit érdemes tudnia (nem kötelező)…"
               ></textarea>
 
-              <button class="su-feedback-send" type="submit">Visszajelzés küldése</button>
+              <button class="su-feedback-send ds-btn" type="submit">Visszajelzés küldése</button>
             </form>
 
             <p class="su-feedback-done" data-su-feedback-done hidden>
@@ -2206,7 +2211,7 @@
              gyakorlatára mutat ("edzésId:index"), ezért csak frissen lezárt
              edzésnél van értelme. Edző nélkül is hasznos: a saját naplód
              része marad. -->
-          <section class="su-note" data-su-note hidden aria-labelledby="su-note-title">
+          <section class="su-note ds-card" data-su-note hidden aria-labelledby="su-note-title">
             <h3 class="su-feedback-title" id="su-note-title">Megjegyzés egy gyakorlathoz</h3>
             <form class="su-note-form" data-form="exercise-note">
               <label class="sr-only" for="su-note-exercise">Melyik gyakorlathoz?</label>
@@ -2220,7 +2225,7 @@
                 placeholder="Pl. fájt a vállam a 3. szettnél…"
                 autocomplete="off"
               />
-              <button class="su-feedback-send" type="submit">Hozzáfűzöm</button>
+              <button class="su-feedback-send ds-btn" type="submit">Hozzáfűzöm</button>
             </form>
             <ul class="su-note-list" data-su-note-list></ul>
           </section>
@@ -2230,7 +2235,7 @@
               <span>Vissza az áttekintéshez</span>
               <span class="su-cta-arrow" aria-hidden="true">→</span>
             </button>
-            <a class="su-back" href="#workout">Vissza az edzéshez</a>
+            <a class="su-back ds-btn" href="#workout">Vissza az edzéshez</a>
           </div>
         </section>
 
@@ -2547,7 +2552,7 @@
             >
               ←
             </button>
-            <div class="ci-progress" aria-hidden="true">
+            <div class="ci-progress ds-bar ds-bar--thin" aria-hidden="true">
               <div class="ci-progress-fill" data-ci-progress></div>
             </div>
             <span class="ci-step-label" data-ci-step-label aria-hidden="true"></span>
@@ -4123,7 +4128,7 @@
       </div>
     </template>
 
-    <!-- Kapu-lépés: keret nélküli, hajszálvonallal elválasztott sorok
+    <!-- Kapu-lépés: két nagy választógomb
        (izomláz, ill. fájdalom). A sorokat maga a js/checkin/steps.js (renderGate) építi — a .ci-gate
        gombokra a JS teszi rá a className-t, ezért a .ds-row-recept ide nem
        osztályként kerül, hanem a 25. szakasz .ci-gate/.ci-gate-sub szabálya
@@ -4144,13 +4149,13 @@
     <template id="tpl-ci-map">
       <div class="ci-step">
         <div class="ci-head-block">
-          <p class="ci-eyebrow" data-ci-eyebrow></p>
+          <p class="ci-eyebrow ds-eyebrow" data-ci-eyebrow></p>
           <h2 class="ci-question" data-ci-title></h2>
           <p class="ci-sub" data-ci-sub></p>
         </div>
         <div data-ci-map></div>
         <p class="ci-legend" data-ci-legend></p>
-        <button class="ci-primary" type="button" data-action="checkin-next">
+        <button class="ci-primary ds-cta" type="button" data-action="checkin-next">
           Tovább <span aria-hidden="true">→</span>
         </button>
       </div>
@@ -4164,12 +4169,9 @@
           <p class="ci-eyebrow ds-eyebrow">Összegzés · <span data-ci-date></span></p>
           <h2 class="ci-question">Szép munka! 💪</h2>
         </div>
-        <!-- A készenlét-blokk és a lista .ds-section-lánc: az elsőn nincs
-           hajszálvonal (nincs előtte másik .ds-section), a másodikon igen —
-           ez választja el vizuálisan a nagy számot a részletes listától. -->
-        <div class="ci-readiness ds-section" data-ci-readiness>
+        <div class="ci-readiness ds-card ds-card--main" data-ci-readiness>
           <div class="ci-readiness-head">
-            <span class="ci-readiness-label">Készenlét</span>
+            <span class="db-label">Készenlét</span>
             <span class="ci-readiness-verdict" data-ci-verdict></span>
           </div>
           <p class="ci-readiness-pending" data-ci-pending>
@@ -4179,11 +4181,11 @@
             <span class="ci-readiness-num ds-display" data-ci-score>0</span
             ><span class="ci-readiness-sign">%</span>
           </div>
-          <div class="ci-readiness-bar" data-ci-bar-wrap hidden>
+          <div class="ds-bar" data-ci-bar-wrap hidden>
             <div class="ci-readiness-fill" data-ci-bar></div>
           </div>
         </div>
-        <dl class="ci-summary ds-section" data-ci-summary></dl>
+        <dl class="ci-summary ds-card" data-ci-summary></dl>
         <div class="ci-summary-actions">
           <!-- .ci-primary--solo: a Mentés nem navigál tovább (nincs nyíl-
              testvére), ezért a .ds-cta alap space-between-je helyett középre

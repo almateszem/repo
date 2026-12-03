@@ -239,7 +239,7 @@ function render() {
             attrs: { type: 'button' },
           }),
       h('button', {
-        class: 'fw-btn is-primary',
+        class: 'fw-btn ds-cta',
         text: 'Kész',
         data: { fwAct: 'close' },
         attrs: { type: 'button' },

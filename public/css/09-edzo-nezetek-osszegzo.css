@@ -1,259 +1,134 @@
 /* Podium — 21: edzés-összegző (su-*). (A sorrend a css/01-alap.css tartalomjegyzékében.) */
 
 /* ==========================================================================
-   21. Edzés-összegző oldal (su-*) + kapcsolódó belépési pontok
+   21. Edzés-összegző (su-*)
    ========================================================================== */
+.su-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+  align-content: start;
+}
 
-/* ---- Az összegző oldal maga ---- */
-/* A középre igazítás a fejlécre és a hősre szűkült. Lap-szinten nem
-   maradhatott: a .ds-row space-between elrendezésében a bal oldali név és a
-   jobb oldali érték is befelé húzódna, és a sor szétesne. A .su-note és a
-   .su-feedback saját `text-align: left`-je ezzel feleslegessé vált, de
-   ártalmatlan — a 20. task takarítása viszi el. */
-.su-header,
-.su-hero {
-  text-align: center;
+.su-page[hidden] {
+  display: none;
 }
 
 .su-header {
-  margin: var(--sp-14) 0 var(--sp-11);
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-9) var(--sp-1) var(--sp-5);
 }
 
 .su-kicker {
-  display: block;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
-  margin-bottom: var(--sp-4);
 }
 
 .su-title {
-  margin: 0 0 var(--sp-5);
+  margin: 0;
   font-size: var(--fs-display);
   font-weight: 800;
-  line-height: 1.1;
-  overflow-wrap: break-word;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
 }
 
 .su-quote {
   margin: 0;
-  font-size: var(--fs-md);
+  font-size: var(--fs-lg);
   color: var(--fg-70);
 }
 
-/* PR-kiemelés — a workout PR-jelvényét használja újra */
 .su-pr {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--sp-4);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--fg-85);
-  background: var(--c-accent-dim);
-  border: 1px solid var(--c-accent-line);
-  border-radius: var(--r-xl);
-  padding: var(--sp-5) var(--sp-7);
-  margin: 0 0 var(--sp-9);
+  margin: 0;
+  padding: var(--sp-7) var(--sp-9);
+  border-radius: var(--r-card);
+  background: rgba(232, 193, 90, 0.14);
+  font-weight: 700;
 }
 
-/* A két egyenrangú kártya helyett hős + kísérő sor. A két szám nem
-   egyenrangú: a teljesített szett az edzés eredménye, az időtartam csak
-   kíséri. */
-.su-stats {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: var(--sp-13);
-}
-
-.su-hero {
-  padding-bottom: var(--sp-11);
-  animation: note-in 0.3s ease backwards;
-  animation-delay: calc(var(--i, 0) * 70ms);
-}
-
-/* A .ds-display adja a súlyt és a tabular-nums-ot; a méret a lap hőséé. */
 .su-hero-value {
-  --ds-display-size: clamp(64px, 18vw, 88px);
-  white-space: nowrap;
+  margin: 0;
+  font-size: 96px;
+  line-height: 0.9;
+  letter-spacing: -0.07em;
 }
 
 .su-hero-label {
-  margin: var(--sp-5) 0 0;
+  margin: var(--sp-5) 0 var(--sp-7);
 }
 
-/* A kísérő sor formáját a .ds-row adja; itt csak a beúszás marad. A kártya
-   háttere, kerete és belső margója elmarad. */
 .su-stat {
-  animation: note-in 0.3s ease backwards;
-  animation-delay: calc(var(--i, 0) * 70ms);
+  border-top: 1px solid var(--hair-soft);
 }
 
-/* Az egység mindkét helyen kicsi és halvány — a hősön a „/összes", a soron a
-   „perc". Az em-alapú méret a szülő betűméretéhez tapad, ezért működik a
-   88px-es hősön és a sor értékén is. */
 .su-stat-unit {
-  font-size: 0.42em;
-  color: var(--text-muted);
   margin-left: var(--sp-1);
+  font-size: 0.4em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-faint);
 }
 
-.su-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-7);
-}
-
-/* A formát a .ds-cta adja (osztályként fel van téve). A korábbi 340px-es
-   középre igazított gomb helyett teljes szélességű sáv — a .su-actions
-   `align-items: center`-je emiatt `stretch`-re vált, különben a flex-oszlop
-   a 100%-os szélességet is összehúzná. */
-
-.su-cta-arrow {
-  font-size: var(--fs-2xl);
-  transition: transform var(--t-fast);
-}
-
-.su-cta:hover .su-cta-arrow {
-  transform: translateX(3px);
-}
-
-.su-back {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--fg-60);
-  text-decoration: none;
-  border-bottom: 1px solid var(--fg-25);
-  padding-bottom: 1px;
-  transition:
-    color var(--t-fast),
-    border-color var(--t-fast);
-}
-
-.su-back:hover {
-  color: var(--text-primary);
-  border-color: var(--fg-60);
-}
-
-/* ==========================================================================
-   21b. Edzés-összegző — saját jegyzet és visszajelzés az edzőnek
-   ========================================================================== */
-
-/* ---- Gyakorlat-megjegyzések (su-note-*) ----
-   Itt korábban négy co-note szabály is állt: a .co-note-meta, a .co-note-text
-   és a .co-note--me SZÓ SZERINTI másolata a 10. és a 19. szakaszban lévőknek,
-   plusz egy .co-note--plan, amit sem a markup, sem a JS nem tesz fel senkire.
-
-   A három másolat nem volt ártalmatlan: mivel később álltak a fájlban, ŐK
-   nyertek — a 10. szakaszban átírt buborék-stílus némán hatástalan maradt
-   volna. Ezért törölve; a szabályok egyetlen helyen élnek tovább. */
-
-/* A két űrlap-blokk (visszajelzés és gyakorlat-megjegyzés) azonos szerepű és
-   azonos formájú: a .ds-section ritmusát viselik, kártya nélkül. A korábbi
-   `text-align: left` a lap-szintű középre igazítás szűkítése óta tárgytalan. */
+.su-feedback,
 .su-note,
-.su-feedback {
-  display: flex;
-  flex-direction: column;
+.su-feedback-form,
+.su-note-form,
+.su-feedback-scales {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
-  padding-top: var(--sp-11);
-  border-top: 1px solid var(--hair);
-  margin-top: var(--sp-11);
 }
 
-.su-note-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
+.su-feedback-title {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.su-note-select,
-.su-note-text {
-  padding: var(--sp-4) var(--sp-5);
-}
-
-.su-note-text::placeholder {
+.su-feedback-lead {
+  margin: 0;
+  font-size: var(--fs-md);
   color: var(--text-muted);
+}
+
+.su-feedback-note {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.su-feedback-done {
+  margin: 0;
+  font-weight: 700;
+  color: var(--c-ok);
 }
 
 .su-note-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--sp-3);
 }
 
 .su-note-item {
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
+  font-size: var(--fs-md);
   line-height: 1.5;
+  color: var(--fg-70);
 }
 
 .su-note-item b {
-  color: var(--fg-100);
-  font-weight: 600;
+  color: var(--text-primary);
 }
 
-/* ---- Edzés utáni visszajelzés (su-feedback-*) + edzői megjelenítése ---- */
-.su-feedback-title {
-  font-size: var(--fs-lg);
-  font-weight: 700;
+.su-actions {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
 }
 
-.su-feedback-lead {
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
-}
-
-.su-feedback-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-}
-
-.su-feedback-scales {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-}
-
-.su-feedback-note {
-  width: 100%;
-  resize: vertical;
-  min-height: 62px;
-  padding: var(--sp-5);
-  border: 1px solid var(--hair);
-  background: none;
-  color: var(--fg-100);
-  font: inherit;
-  font-size: var(--fs-sm);
-}
-
-.su-feedback-note::placeholder {
-  color: var(--text-muted);
-}
-
-.su-feedback-note:focus-visible {
-  outline: 2px solid var(--c-accent);
-  outline-offset: 1px;
-}
-
-.su-feedback-send {
-  align-self: flex-start;
-  padding: var(--sp-4) var(--sp-8);
-  border: 0;
-  background: var(--c-accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity var(--t-base);
-}
-
-.su-feedback-send:hover:not(:disabled) {
-  opacity: 0.9;
-}
-
-.su-feedback-done {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--c-ok);
+.su-cta-arrow {
+  font-size: var(--fs-3xl);
 }
