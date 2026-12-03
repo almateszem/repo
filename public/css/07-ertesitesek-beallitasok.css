@@ -15,12 +15,10 @@
    is ide tartozik: a 13. task óta ő is .ds-row, tehát rá ugyanez a két hiba
    érvényes volt. */
 @media (hover: hover) {
-  .nu-food,
   .pl-card {
     transition: background var(--t-fast);
   }
 
-  .nu-food:hover,
   .pl-card:hover {
     background: var(--surface-hover);
   }

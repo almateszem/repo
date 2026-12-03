@@ -1162,62 +1162,128 @@
            (az étel-listát a frontend tölti fel, a kereső élőben szűr)
            ================================================================ -->
         <section
-          class="app-page nu-page pg-two"
+          class="app-page nu-page pg-grid"
           data-page="nutrition"
           aria-labelledby="title-nutrition"
           hidden
         >
           <h2 class="sr-only" id="title-nutrition">Táplálkozás</h2>
 
-          <div class="pg-col pg-col--main">
-            <!-- A bevitel a lap hőse: egyetlen nagy szám, alatta a cél felé vezető
-             sáv. A „Bevitel / Cél" kétoszlopos fejléc helyett azért, mert a két
-             szám nem egyenrangú — az egyik a mai eredmény, a másik a mérce.
-             A sávot a js/nutrition/nutrition.js tölti ki (applyTotals), ahogy a
-             vízmérőét a js/nutrition/water.js. -->
-            <header class="nu-summary" aria-label="Napi kalória-összesítő">
-              <p class="nu-summary-eyebrow ds-eyebrow">Mai bevitel</p>
-              <p class="nu-summary-value ds-display">
-                <span data-stat="intake"></span><span class="nu-summary-unit">kcal</span>
-              </p>
-              <div
-                class="nu-summary-track"
-                role="img"
-                data-intake-track
-                aria-label="A napi kalóriacél teljesülése"
-              >
-                <span class="nu-summary-fill" data-intake-fill></span>
-              </div>
-              <p class="nu-summary-goal">Cél <span data-goal="calories"></span> kcal</p>
-            </header>
-
-            <div class="nu-macros" aria-label="Makrotápanyagok">
-              <div class="nu-macro ds-row">
-                <span class="nu-macro-label ds-row-name">Fehérje</span
-                ><span class="nu-macro-value ds-row-value"
-                  ><span data-stat="protein"></span><span class="nu-macro-unit">g</span></span
-                >
-              </div>
-              <div class="nu-macro ds-row">
-                <span class="nu-macro-label ds-row-name">Szénhidrát</span
-                ><span class="nu-macro-value ds-row-value"
-                  ><span data-stat="carbs"></span><span class="nu-macro-unit">g</span></span
-                >
-              </div>
-              <div class="nu-macro ds-row">
-                <span class="nu-macro-label ds-row-name">Zsír</span
-                ><span class="nu-macro-value ds-row-value"
-                  ><span data-stat="fat"></span><span class="nu-macro-unit">g</span></span
-                >
-              </div>
+          <!-- A sávokat a js/nutrition/nutrition.js tölti ki (applyTotals). -->
+          <header class="nu-summary pg-full" aria-label="Napi kalória-összesítő">
+            <span class="db-label">Mai bevitel</span>
+            <p class="nu-summary-value">
+              <span data-stat="intake"></span><span class="nu-summary-unit">kcal</span>
+            </p>
+            <div
+              class="ds-bar"
+              role="img"
+              data-intake-track
+              aria-label="A napi kalóriacél teljesülése"
+            >
+              <span class="ds-bar-fill" data-intake-fill></span>
             </div>
+            <p class="nu-summary-goal">
+              <span
+                >Cél <b><span data-goal="calories"></span> kcal</b></span
+              >
+              <span data-intake-percent></span>
+            </p>
+          </header>
 
-            <!-- Napi cél. Két forrás lehet: amit az EDZŐ tűzött ki, és amit te
-             magad állítottál be. Az edzőé az erősebb és zárol: amíg él, a
-             „Módosítom" gomb rejtve van — csak az edző változtathat rajta. -->
-            <section class="nu-goal" aria-labelledby="nu-goal-title">
-              <div class="nu-goal-head">
-                <h3 class="nu-goal-title" id="nu-goal-title">Napi cél</h3>
+          <div class="nu-actions pg-full">
+            <button
+              class="nu-action ds-cta"
+              type="button"
+              data-action="add-custom-food"
+              aria-haspopup="dialog"
+            >
+              + Étel hozzáadása
+            </button>
+            <button
+              class="nu-action ds-btn"
+              type="button"
+              data-action="scan-barcode"
+              aria-haspopup="dialog"
+            >
+              <svg class="nu-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 5h2v14H3zm3 0h1v14H6zm2 0h2v14H8zm3 0h1v14h-1zm2 0h2v14h-2zm3 0h1v14h-1zm2 0h2v14h-2z"
+                />
+              </svg>
+              Vonalkód
+            </button>
+          </div>
+
+          <div class="nu-macros pg-full" aria-label="Makrotápanyagok">
+            <div class="nu-macro ds-card">
+              <span class="db-label">Fehérje</span>
+              <span class="nu-macro-value"
+                ><span data-stat="protein"></span><span class="nu-macro-unit">g</span></span
+              >
+              <span class="ds-bar ds-bar--thin" data-macro-bar
+                ><span class="ds-bar-fill" data-protein-intake></span
+              ></span>
+              <span class="nu-macro-goal" data-goal="protein"></span>
+            </div>
+            <div class="nu-macro ds-card">
+              <span class="db-label">Szénhidrát</span>
+              <span class="nu-macro-value"
+                ><span data-stat="carbs"></span><span class="nu-macro-unit">g</span></span
+              >
+            </div>
+            <div class="nu-macro ds-card">
+              <span class="db-label">Zsír</span>
+              <span class="nu-macro-value"
+                ><span data-stat="fat"></span><span class="nu-macro-unit">g</span></span
+              >
+            </div>
+          </div>
+
+          <div class="pg-stack">
+            <!-- Vízmérő. NEM külön számláló: minden korty a check-in folyadék-
+             mezőjébe összegződik, amit a Recovery Engine is olvas — így a
+             napközbeni koppintások a készenléti pontszámon is látszanak.
+             A visszavonás azért kell, mert a +250 ml egy koppintás, és egy
+             téves érintés különben javíthatatlan volna. -->
+            <section class="nu-water ds-card" aria-labelledby="title-nu-water">
+              <div class="nu-head">
+                <h3 class="db-label" id="title-nu-water">Víz</h3>
+                <span data-water-goal></span>
+              </div>
+
+              <div class="nu-water-row">
+                <p class="nu-water-value">
+                  <span data-water-liters>0</span><span class="nu-water-unit">liter</span>
+                </p>
+                <div class="nu-water-actions">
+                  <button
+                    class="nu-water-undo nu-text-btn"
+                    type="button"
+                    data-action="undo-water"
+                    hidden
+                  >
+                    Visszavonás
+                  </button>
+                  <button class="nu-water-add ds-btn" type="button" data-action="add-water">
+                    +250 ml
+                  </button>
+                </div>
+              </div>
+
+              <div
+                class="nu-water-track"
+                role="img"
+                data-water-track
+                aria-label="Napi folyadékbevitel"
+              >
+                <span class="nu-water-fill" data-water-fill></span>
+              </div>
+            </section>
+
+            <section class="nu-goal ds-card" aria-labelledby="nu-goal-title">
+              <div class="nu-head">
+                <h3 class="db-label" id="nu-goal-title">Napi cél</h3>
                 <button
                   class="nu-goal-edit tap-target"
                   type="button"
@@ -1268,103 +1334,30 @@
                     autocomplete="off"
                   />
                 </div>
-                <button class="nu-goal-save" type="submit">Mentés</button>
+                <button class="nu-goal-save ds-btn" type="submit">Mentés</button>
               </form>
             </section>
 
-            <!-- Az edző által összeállított étrend. Csak akkor látszik, ha van
-             benne étkezés; a „Megettem" az étkezés MINDEN tételét a mai
-             naplóba írja, a tárolt adagokkal. -->
-            <section class="nu-meals" aria-labelledby="nu-meals-title" data-nu-meals hidden>
-              <div class="nu-goal-head">
-                <h3 class="nu-goal-title" id="nu-meals-title">Az edződ étrendje</h3>
-                <span class="nu-log-count" data-nu-meals-total></span>
+            <section class="nu-meals ds-card" aria-labelledby="nu-meals-title" data-nu-meals hidden>
+              <div class="nu-head">
+                <h3 class="db-label" id="nu-meals-title">Az edződ étrendje</h3>
+                <span data-nu-meals-total></span>
               </div>
               <ul class="nu-meal-list" data-list="coach-meals"></ul>
               <p class="nu-goal-source" data-nu-meals-done hidden>Mára minden étkezés megvan.</p>
             </section>
 
-            <!-- Vízmérő. NEM külön számláló: minden korty a check-in folyadék-
-             mezőjébe összegződik, amit a Recovery Engine is olvas — így a
-             napközbeni koppintások a készenléti pontszámon is látszanak.
-             A visszavonás azért kell, mert a +250 ml egy koppintás, és egy
-             téves érintés különben javíthatatlan volna. -->
-            <section class="nu-water" aria-labelledby="title-nu-water">
-              <div class="nu-water-head">
-                <h3 class="nu-water-title" id="title-nu-water">Víz</h3>
-                <span class="nu-water-goal" data-water-goal></span>
-              </div>
-
-              <div class="nu-water-row">
-                <p class="nu-water-value">
-                  <span data-water-liters>0</span><span class="nu-water-unit">liter</span>
-                </p>
-                <div class="nu-water-actions">
-                  <button
-                    class="nu-water-undo tap-target"
-                    type="button"
-                    data-action="undo-water"
-                    hidden
-                  >
-                    Visszavonás
-                  </button>
-                  <button class="nu-water-add tap-target" type="button" data-action="add-water">
-                    +250 ml
-                  </button>
-                </div>
-              </div>
-
-              <div
-                class="nu-water-track"
-                role="img"
-                data-water-track
-                aria-label="Napi folyadékbevitel"
-              >
-                <span class="nu-water-fill" data-water-fill></span>
-              </div>
-            </section>
-
-            <!-- Mai napló — a ténylegesen naplózott tételek, törlés-lehetőséggel.
-             Enélkül a felület csak összesített, és egy téves koppintás
-             visszavonhatatlan volt. -->
-            <section class="nu-log" aria-labelledby="title-nu-log">
-              <div class="nu-log-head">
-                <h3 class="nu-log-title" id="title-nu-log">Mai napló</h3>
-                <span class="nu-log-count" data-nu-log-count></span>
+            <section class="nu-log ds-card" aria-labelledby="title-nu-log">
+              <div class="nu-head">
+                <h3 class="db-label" id="title-nu-log">Mai napló</h3>
+                <span data-nu-log-count></span>
               </div>
               <ul class="nu-log-list" data-list="nutrition-log"></ul>
               <p class="nu-log-empty" data-nu-log-empty hidden>Ma még nem naplóztál ételt.</p>
             </section>
           </div>
 
-          <div class="pg-col pg-col--side">
-            <!-- Saját étel felvitele: kézzel vagy a csomagolás vonalkódjáról.
-             A beépített katalógus általános referencia-értékeket ad; egy
-             konkrét bolti termék ettől 100 kcal-t is eltérhet. -->
-            <div class="nu-actions ds-grid">
-              <button
-                class="nu-action"
-                type="button"
-                data-action="add-custom-food"
-                aria-haspopup="dialog"
-              >
-                + Étel hozzáadása
-              </button>
-              <button
-                class="nu-action nu-action--ghost"
-                type="button"
-                data-action="scan-barcode"
-                aria-haspopup="dialog"
-              >
-                <svg class="nu-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M3 5h2v14H3zm3 0h1v14H6zm2 0h2v14H8zm3 0h1v14h-1zm2 0h2v14h-2zm3 0h1v14h-1zm2 0h2v14h-2z"
-                  />
-                </svg>
-                Vonalkód
-              </button>
-            </div>
-
+          <div class="pg-stack">
             <div class="nu-search">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -1380,21 +1373,19 @@
               />
             </div>
 
-            <!-- „Legutóbbiak": az utoljára naplózott ételek, egy koppintásra újra a
-             naplóba a legutóbbi adaggal — ugyanazt az ételt újra naplózni a
-             leggyakoribb művelet. Keresés közben rejtve: akkor a találatok a
-             fontosak. A tartalmat a js/nutrition/nutrition.js tölti. -->
             <section class="nu-recent" aria-labelledby="title-nu-recent" data-nu-recent hidden>
-              <h3 class="nu-recent-title ds-eyebrow" id="title-nu-recent">Legutóbbiak</h3>
+              <h3 class="db-label" id="title-nu-recent">Legutóbbiak</h3>
               <ul class="nu-recent-list" data-list="recent-foods"></ul>
             </section>
 
-            <ul class="nu-food-list is-collapsed" data-list="foods"></ul>
-            <!-- Keresés nélkül a lista összecsukott (js/nutrition/nutrition.js) -->
-            <button class="nu-more" type="button" data-action="more-foods" hidden>
-              Mutass többet
-            </button>
-            <p class="nu-empty" hidden>Nincs találat a keresésre.</p>
+            <section class="ds-card" aria-label="Ételek">
+              <ul class="nu-food-list is-collapsed" data-list="foods"></ul>
+              <!-- Keresés nélkül a lista összecsukott (js/nutrition/nutrition.js) -->
+              <button class="nu-more ds-btn" type="button" data-action="more-foods" hidden>
+                Mutass többet
+              </button>
+              <p class="nu-empty" hidden>Nincs találat a keresésre.</p>
+            </section>
           </div>
         </section>
 
@@ -1931,7 +1922,7 @@
                           autocomplete="off"
                         />
                       </div>
-                      <button class="nu-goal-save" type="submit">Kitűzöm</button>
+                      <button class="nu-goal-save ds-btn" type="submit">Kitűzöm</button>
                     </form>
                   </section>
 
@@ -1957,7 +1948,7 @@
                           autocomplete="off"
                         />
                       </div>
-                      <button class="nu-goal-save" type="submit">Kitűzöm</button>
+                      <button class="nu-goal-save ds-btn" type="submit">Kitűzöm</button>
                       <button
                         class="co-ghost-btn"
                         type="button"
@@ -2029,7 +2020,7 @@
                       </button>
                       <p class="co-meal-sum" data-meal-sum aria-live="polite"></p>
                       <div class="co-meal-actions">
-                        <button class="nu-goal-save" type="submit">Étkezés mentése</button>
+                        <button class="nu-goal-save ds-btn" type="submit">Étkezés mentése</button>
                         <button class="nu-goal-edit" type="button" data-action="cancel-meal">
                           Mégse
                         </button>
@@ -3705,7 +3696,7 @@
             <span class="nu-meal-macros"></span>
           </div>
           <span class="nu-meal-kcal"></span>
-          <button class="nu-goal-save nu-meal-log" type="button">Megettem</button>
+          <button class="nu-goal-save ds-btn nu-meal-log" type="button">Megettem</button>
         </div>
         <ul class="nu-meal-items"></ul>
       </li>

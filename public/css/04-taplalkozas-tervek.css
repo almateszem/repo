@@ -1,221 +1,335 @@
-/* Podium — 8–9b: Táplálkozás (nu-*), Tervek (pl-*). (A sorrend a css/01-alap.css tartalomjegyzékében.) */
+/* Podium — 8–9: Táplálkozás (nu-*), Tervek (pl-*). (A sorrend a css/01-alap.css tartalomjegyzékében.) */
 
 /* ==========================================================================
-   8. Nutrition tracker
+   8. Táplálkozás
    ========================================================================== */
-/* A lap hőse: egyetlen nagy szám, alatta a cél felé vezető sáv. A korábbi
-   „Bevitel / Cél" kétoszlopos fejléc egyenrangúnak mutatta a kettőt, pedig az
-   egyik a mai eredmény, a másik a mérce. */
+
+/* ---- Mai bevitel ---- */
 .nu-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-5);
-  margin-bottom: var(--sp-11);
+  display: grid;
+  gap: var(--sp-6);
+  padding: var(--sp-1) var(--sp-1) var(--sp-6);
 }
 
 .nu-summary-value {
-  /* A .ds-display adja a súlyt, a ritkítást és a tabular-nums-ot; a méret a
-     lap hőséé, ezért itt kap értéket a primitív custom propertyje. */
-  --ds-display-size: clamp(56px, 16vw, 76px);
+  margin: 0;
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.07em;
 }
 
 .nu-summary-unit {
-  font-size: 0.28em;
-  font-weight: 700;
-  margin-left: var(--sp-2);
+  margin-left: var(--sp-3);
+  font-size: var(--fs-3xl);
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--text-faint);
 }
 
-/* A cél a hős alatt, halkan: mérce, nem eredmény. */
 .nu-summary-goal {
+  display: flex;
+  justify-content: space-between;
   margin: 0;
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
+  font-size: var(--fs-md);
+  color: var(--fg-70);
 }
 
-/* A haladássáv a vízmérőével azonos recept, csak szögletesen: ott a napi
-   folyadék, itt a napi kalória tart a célja felé. A kitöltést a
-   js/nutrition/nutrition.js írja (applyTotals). */
-.nu-summary-track {
-  height: 4px;
-  background: var(--fg-10);
-  overflow: hidden;
+.nu-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
 }
 
-.nu-summary-fill {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--c-accent);
-  transition: width var(--t-slow);
+.nu-action {
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 var(--sp-5);
+  font-size: var(--fs-base);
+  text-align: center;
 }
 
-/* A három makró kártya helyett hajszálvonalas sor (.ds-row): egymás alatt,
-   nem egymás mellett. Három 100px-es kártyában a szám és a címke is szorult;
-   sorban mindkettőnek jut hely, és a lap alatti listákkal egy nyelvet beszél. */
+.nu-action-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* ---- Makrók ---- */
 .nu-macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.nu-macro {
   display: flex;
   flex-direction: column;
-  margin-bottom: var(--sp-11);
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  border-radius: 22px;
 }
 
-.nu-macro-label {
-  color: var(--text-secondary);
+.nu-macro .db-label {
+  letter-spacing: 0.04em;
+}
+
+.nu-macro-value {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .nu-macro-unit {
-  font-size: 0.6em;
-  color: var(--text-muted);
-  margin-left: 1px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-faint);
 }
 
-/* ---- Mai napló — a ténylegesen naplózott tételek, törléssel ----
-   A felület korábban csak összesített: nem lehetett megnézni, mit ettél, és
-   egy téves koppintás visszavonhatatlan volt. */
-.nu-log {
-  margin-bottom: var(--sp-9);
+.nu-macro-goal {
+  font-size: var(--fs-2xs);
+  color: var(--text-faint);
 }
 
-.nu-log-head {
+/* ---- Kártya-fejlécek ---- */
+.nu-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-4);
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-3);
 }
 
-.nu-log-title {
-  margin: 0;
-  font-size: var(--fs-base);
-  font-weight: 700;
-}
-
-.nu-log-count {
+.nu-head > span,
+.nu-goal-source {
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 
-/* A listából egyszerre kb. 5 tétel látszik, a többihez görgetni kell —
-   különben minél többet naplózol, annál lejjebb tolódik a kereső és a teljes
-   étel-katalógus. A sormagasság a .ds-row receptjéből számolódik: a tartalom
-   (két szövegsor: név + makrók, vagy a --tap-min, ha az a nagyobb), plusz a
-   két --sp-7 belső margó és az 1px-es hajszálvonal. Ha a .ds-row padding-je
-   vagy a sor szövegei változnak, ezt is követni kell. */
-.nu-log-list {
-  --nu-log-text: calc(var(--fs-sm) * 1.25 + var(--sp-2) + var(--fs-2xs) * 1.3);
-  --nu-log-row: calc(max(var(--tap-min), var(--nu-log-text)) + var(--sp-7) * 2 + 1px);
-  max-height: calc(var(--nu-log-row) * 5);
-  overflow-y: auto;
-  overscroll-behavior: contain; /* a lista végén ne a lap kezdjen görögni */
+/* ---- Víz ---- */
+.nu-water-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
 }
 
-/* A formát a .ds-row adja; itt csak a beúszás marad, ami a sorok sorrendjét
-   olvashatóvá teszi naplózás után. A háttér és a belső margó törölve: a sor
-   határa a hajszálvonal. */
+.nu-water-value {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.nu-water-unit {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-faint);
+}
+
+.nu-water-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.nu-water-add {
+  background: rgba(90, 169, 230, 0.18);
+  color: #9ccdf2;
+}
+
+.nu-water-add:hover:not(:disabled) {
+  background: rgba(90, 169, 230, 0.3);
+}
+
+/* Tizenkét cella: a maszk osztja fel az egybefüggő sávot. */
+.nu-water-track {
+  --cell: calc((100% - 33px) / 12);
+  height: 8px;
+  margin-top: var(--sp-5);
+  background: var(--fg-10);
+  mask-image: repeating-linear-gradient(
+    90deg,
+    #000 0 var(--cell),
+    transparent var(--cell) calc(var(--cell) + 3px)
+  );
+}
+
+.nu-water-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--c-water);
+  transition: width var(--t-slow);
+}
+
+/* Szöveges gomb: visszavonás, módosítás. */
+:is(.nu-text-btn, .nu-goal-edit, .nu-goal-revert) {
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-70);
+  font-size: var(--fs-md);
+}
+
+:is(.nu-text-btn, .nu-goal-edit, .nu-goal-revert):hover {
+  color: var(--text-primary);
+}
+
+/* ---- Napi cél ---- */
+.nu-goal .nu-head {
+  align-items: center;
+  margin: -12px 0 0;
+}
+
+.nu-goal-value {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.nu-goal-source {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.nu-goal-revert {
+  text-decoration: underline;
+}
+
+.nu-goal-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-4);
+  margin-top: var(--sp-5);
+}
+
+/* Közös űrlapmező: az edzői étrend- és cél-űrlapok is ezt viselik. */
+.nu-goal-field {
+  display: flex;
+  flex: 1 1 110px;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.nu-goal-field label {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* ---- Az edző étrendje ---- */
+.nu-meal {
+  padding: var(--sp-5) 0;
+  border-top: 1px solid var(--hair-soft);
+}
+
+.nu-meal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+.nu-meal-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.nu-meal-name {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.nu-meal-macros,
+.nu-meal-items {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.nu-meal-kcal,
+.nu-log-kcal {
+  flex-shrink: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.nu-meal-items {
+  margin-top: var(--sp-2);
+}
+
+/* ---- Mai napló: öt tétel látszik, a többihez görgetni kell ---- */
+.nu-log-list {
+  max-height: 330px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg-15) transparent;
+}
+
 .nu-log-item {
   --ds-row-gap: var(--sp-4);
   animation: note-in 0.25s ease backwards;
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
-.nu-log-name {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.nu-log-macros {
-  font-size: var(--fs-2xs);
+.nu-log-edit {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
   color: var(--text-muted);
 }
 
-.nu-log-kcal {
-  flex-shrink: 0;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.nu-log-empty {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  text-align: center;
-  padding: var(--sp-9) var(--sp-5);
-  margin: 0;
-  border: 1px solid var(--hair-soft);
-}
-
-/* Saját étel felvitele / vonalkód-beolvasás — a kereső fölött, mert ez a
-   listával egyenrangú belépő, nem a keresés alárendeltje. A kettő a .ds-grid
-   1px-es résén osztozik: a köztük lévő vonalat a szülő háttere adja, így nem
-   két gomb áll egymás mellett, hanem egy kettéosztott sáv. Mindkettő a
-   17. taskban kap modált — itt csak a belépőjük formája változik. */
-.nu-actions {
-  margin-bottom: var(--sp-7);
-}
-
-.nu-action {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-3);
-  min-height: var(--tap-min);
-  border: none;
-  padding: var(--sp-5) var(--sp-6);
-  background: var(--c-accent);
-  color: var(--on-accent);
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  letter-spacing: var(--ls-label-tight);
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    filter var(--t-fast),
-    background var(--t-fast);
-}
-
-.nu-action:hover {
-  filter: brightness(1.08);
-}
-
-/* A vonalkód a másodlagos út: a lap felületét viseli, nem az accentet. A
-   keret elmarad — a .ds-grid résének vonala elválasztja a szomszédjától. */
-.nu-action--ghost {
-  background: var(--c-bg);
+.nu-log-edit:hover {
   color: var(--text-primary);
 }
 
-.nu-action--ghost:hover {
-  filter: none;
-  background: var(--surface-hover);
+.nu-log-grams {
+  width: 84px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--fg-15);
+  color: var(--text-primary);
 }
 
-.nu-action-icon {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
-  flex-shrink: 0;
+.nu-log-empty,
+.nu-empty {
+  margin: 0;
+  padding: var(--sp-7) 0;
+  font-size: var(--fs-base);
+  text-align: center;
+  color: var(--text-muted);
 }
 
-/* Ragadós: görgetés közben a fejléc-sáv alatt megáll, így a hosszú listák
-   (étel, gyakorlat, korábbi edzés) közepéről is lehet keresni. A --chrome-h-t
-   a js/app/shell.js méri (asztalon 0, ott a fejléc az oldalsávban ül). Az opak
-   háttér kell, különben az alatta elgördülő sorok átlátszanának. */
+/* ---- Kereső: görgetéskor a fejléc alatt megáll ----
+   A gyakorlat- és az edzés-választó is ezt használja. */
 .nu-search {
   position: sticky;
-  top: var(--chrome-h, 0px);
+  top: calc(var(--chrome-h, 0px) + var(--sp-3));
   z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--sp-4);
-  min-height: var(--tap-min);
-  border: 1px solid var(--hair);
-  padding: var(--sp-4) var(--sp-6);
-  margin-bottom: var(--sp-8);
-  background: var(--c-bg);
-  transition: border-color var(--t-fast);
+  height: 50px;
+  padding: 0 var(--sp-8);
+  border: 1px solid var(--fg-10);
+  border-radius: var(--r-pill);
+  background: #16171a;
 }
 
 .nu-search:focus-within {
@@ -223,213 +337,116 @@
 }
 
 .nu-search svg {
-  width: 16px;
-  height: 16px;
-  fill: var(--text-muted);
   flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: var(--text-muted);
 }
 
 .nu-search input {
   flex: 1;
   min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
   background: none;
-  border: none;
   color: var(--text-primary);
-  font-size: var(--fs-input);
+}
+
+.nu-search input:focus-visible {
+  outline: none;
 }
 
 .nu-search input::placeholder {
-  color: var(--text-faint);
-}
-
-/* A formát a .ds-row adja — háttér, keret és belső margó nélkül. */
-.nu-food {
-  --ds-row-gap: var(--sp-5);
-}
-
-.nu-food-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-
-.nu-food-name {
-  font-size: var(--fs-base);
-  font-weight: 700;
-}
-
-.nu-food-kcal {
-  font-size: var(--fs-xs);
-  font-weight: 600;
   color: var(--text-muted);
-  margin-left: var(--sp-2);
 }
 
-.nu-food-macros {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  /* A .ds-row-sub ritkítása nélkül fér egy sorba telefonon is. */
-  letter-spacing: 0.02em;
-}
-
-/* „Legutóbbiak": vízszintesen görgethető sor a kereső alatt. Egy elem egy
-   koppintással újranaplóz, ezért legalább 44px magas, és a felirata
-   kimondja, mennyit (adag + kcal). */
+/* ---- Legutóbbiak: egy koppintás újranaplóz ---- */
 .nu-recent {
-  margin-bottom: var(--sp-8);
-}
-
-.nu-recent-title {
-  margin: 0 0 var(--sp-5);
+  padding: var(--sp-1) var(--sp-1) 0;
 }
 
 .nu-recent-list {
-  padding: 0 0 var(--sp-2);
   display: flex;
-  gap: var(--sp-4);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
 }
 
 .nu-recent-list > li {
-  flex: 0 0 auto;
-  scroll-snap-align: start;
+  max-width: 100%;
 }
 
 .nu-recent-item {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-1);
-  min-height: var(--tap-min);
-  max-width: 200px;
-  padding: var(--sp-4) var(--sp-6);
-  border: 1px solid var(--hair);
-  background: none;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 var(--sp-6);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-btn);
   color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  transition: border-color var(--t-fast);
+  font-size: var(--fs-md);
+  font-weight: 600;
 }
 
 .nu-recent-item:hover {
-  border-color: var(--fg-40);
+  background: var(--surface-active);
 }
 
 .nu-recent-name {
-  max-width: 100%;
   overflow: hidden;
-  font-size: var(--fs-sm);
-  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .nu-recent-meta {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--text-faint);
 }
 
-/* Asztalon a jobb oszlopban van hely: a sor tördel, nem kell görgetni. */
-@media (min-width: 1280px) {
-  .nu-recent-list {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-}
-
-/* Keresés nélkül csak az első 8 étel látszik — a számot a js/nutrition/nutrition.js
-   COLLAPSED_FOODS konstansa is használja, a kettőnek egyeznie kell. */
+/* ---- Ételkatalógus ----
+   Keresés nélkül az első 8 étel látszik (js/nutrition/nutrition.js → COLLAPSED_FOODS). */
 .nu-food-list.is-collapsed > li:nth-child(n + 9) {
   display: none;
 }
 
-.nu-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: var(--tap-min);
-  margin-top: var(--sp-7);
-  border: 1px solid var(--hair);
-  background: none;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  transition:
-    color var(--t-fast),
-    border-color var(--t-fast);
+.nu-food {
+  --ds-row-gap: var(--sp-4);
 }
 
-.nu-more:hover {
-  color: var(--text-primary);
-  border-color: var(--fg-40);
+.nu-food-kcal {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .nu-food-add {
-  width: 30px;
-  height: 30px;
-  border: none;
-  background: var(--surface-strong);
-  color: var(--text-primary);
   flex-shrink: 0;
-  font-size: var(--fs-base);
-  transition: background var(--t-fast);
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-btn);
+  color: var(--text-primary);
 }
 
 .nu-food-add:hover {
-  background: var(--fg-15);
-}
-
-/* Saját étel: bal oldali akcentus-sáv — a 437 elemű listában a felhasználó
-   ránézésre megtalálja, amit ő vitt fel. */
-.nu-food--custom {
-  box-shadow: inset 3px 0 0 var(--c-accent);
-}
-
-.nu-food-badge {
-  flex-shrink: 0;
-  padding: 2px var(--sp-4);
-  background: var(--fg-10);
-  color: var(--text-muted);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-}
-
-/* Törlés — a .ds-icon-del--box, de halványabban: a lista fő művelete a
-   naplózás (→), a törlés csak ráközelítéskor kérje a figyelmet. */
-.nu-food-remove {
-  opacity: 0.5;
-  transition:
-    color var(--t-fast),
-    background var(--t-fast),
-    opacity var(--t-fast);
-}
-
-.nu-food-remove:hover,
-.nu-food-remove:focus-visible {
-  opacity: 1;
-  color: var(--c-alert);
-  background: var(--surface-hover);
+  background: var(--surface-active);
 }
 
 .nu-food-remove:disabled {
   opacity: 0.3;
-  cursor: default;
 }
 
-.nu-empty {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  text-align: center;
-  padding: var(--sp-9) 0;
-  margin: 0;
+.nu-more {
+  width: 100%;
+  margin-top: var(--sp-4);
 }
 
 /* ==========================================================================
@@ -684,11 +701,6 @@
   stroke-linejoin: round;
 }
 
-/* ==========================================================================
-   9b. Táplálkozás és Tervek — víz, napi cél, étkezések, naplósor-műveletek,
-   terv-biztonság, desktop-rács
-   ========================================================================== */
-
 @media (min-width: 1280px) {
   .pg-wide .pl-list {
     display: grid;
@@ -702,297 +714,6 @@
   .pg-wide .pl-list > li:nth-child(2) {
     border-top: 0;
   }
-}
-
-/* A napló-adag beépített szerkesztője (a ház nem használ natív ablakot). */
-.nu-log-grams {
-  width: 84px;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-md);
-  border: 1px solid var(--c-accent);
-  background: var(--surface-strong);
-  color: var(--fg-100);
-  font: inherit;
-  font-size: var(--fs-2xs);
-}
-
-/* Terv törlése (.ds-icon-del--inline, tágabb margóval) és naplóadag-javítás
-   — a meglévő ikongombok testvérei. */
-.pl-card-delete {
-  padding: var(--sp-3);
-}
-
-.nu-log-edit {
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  cursor: pointer;
-  padding: var(--sp-3);
-  border-radius: var(--r-md);
-}
-
-.nu-log-edit:hover {
-  color: var(--text-primary);
-}
-
-/* ---- Vízmérő ----
-   A napi cél nem beégetett 3 liter: a szerver a Recovery Engine képletéből
-   adja (~33 ml/testsúlykg), és a felület csak kiírja. */
-.nu-water {
-  margin-bottom: var(--sp-9);
-  background: var(--surface-card);
-  border: 1px solid var(--border-card);
-  border-radius: var(--r-2xl);
-  padding: var(--sp-6) var(--sp-7);
-}
-
-.nu-water-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-4);
-}
-
-.nu-water-title {
-  margin: 0;
-  font-size: var(--fs-base);
-  font-weight: 700;
-}
-
-.nu-water-goal {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label-tight);
-  color: var(--text-muted);
-}
-
-.nu-water-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-5);
-  margin-bottom: var(--sp-5);
-}
-
-.nu-water-value {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  font-size: var(--fs-5xl);
-  font-weight: 800;
-  letter-spacing: var(--ls-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.nu-water-unit {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--text-muted);
-}
-
-.nu-water-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  flex-shrink: 0;
-}
-
-.nu-water-add {
-  border: 1px solid var(--c-accent);
-  border-radius: var(--r-md);
-  background: var(--c-accent);
-  color: var(--on-accent);
-  padding: var(--sp-4) var(--sp-7);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: var(--ls-label-tight);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: opacity var(--t-fast);
-}
-
-/* A visszavonás szándékosan halkabb: a gyakori művelet a hozzáadás. */
-.nu-water-undo {
-  border: none;
-  background: none;
-  padding: var(--sp-3);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  cursor: pointer;
-  transition: color var(--t-fast);
-}
-
-.nu-water-undo:hover {
-  color: var(--text-primary);
-}
-
-.nu-water-track {
-  height: 6px;
-  background: var(--fg-10);
-  overflow: hidden;
-}
-
-.nu-water-fill {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--fg-55);
-  transition:
-    width var(--t-slow),
-    background var(--t-base);
-}
-
-/* A cél elérése az EGYETLEN hely, ahol a sáv akcentust kap — így a kiemelés
-   valamit jelent, nem csak díszít. */
-.nu-water-track.is-full .nu-water-fill {
-  background: var(--c-accent);
-}
-
-/* ---- Napi táplálkozási cél (nu-goal-*) ----
-   A cél két forrásból jöhet (edzői / saját), ezért nem elég egy szám: a
-   származást és az esetleges eltérést is ki kell írni. */
-.nu-goal {
-  margin-bottom: var(--sp-9);
-  background: var(--surface-card);
-  border: 1px solid var(--border-card);
-  border-radius: var(--r-2xl);
-  padding: var(--sp-6) var(--sp-7);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-/* Az edződ étrendje — ugyanaz a kártya-recept, mint a napi célé. */
-.nu-meals {
-  margin-bottom: var(--sp-9);
-  background: var(--surface-card);
-  border: 1px solid var(--border-card);
-  border-radius: var(--r-2xl);
-  padding: var(--sp-6) var(--sp-7);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.nu-meal {
-  padding: var(--sp-4) 0;
-  border-top: 1px solid var(--hair);
-}
-
-.nu-meal-head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-}
-
-.nu-meal-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.nu-meal-name {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-}
-
-.nu-meal-macros,
-.nu-meal-items {
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
-}
-
-.nu-meal-kcal {
-  flex-shrink: 0;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.nu-meal-items {
-  margin-top: var(--sp-2);
-  line-height: 1.6;
-}
-
-.nu-goal-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-4);
-}
-
-.nu-goal-title {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-}
-
-.nu-goal-edit,
-.nu-goal-revert {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.nu-goal-value {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-}
-
-.nu-goal-source {
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
-.nu-goal-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--sp-4);
-  margin-top: var(--sp-2);
-}
-
-/* A mező alapmérete (flex: 1 1 110px). Az edzői étkezés-űrlap .co-meal-food /
-   .co-meal-grams mezői is ezt a receptet viselik, de a saját arányuk (3:1) a
-   05-ben, EZUTÁN áll — így az ő flex-értékük győz. */
-.nu-goal-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-  flex: 1 1 110px;
-}
-
-.nu-goal-field label {
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
-}
-
-.nu-goal-save {
-  border: 0;
-  padding: var(--sp-3) var(--sp-7);
-  background: var(--c-accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  cursor: pointer;
 }
 
 /* ---- Terv-kártya biztonsági jelzése (a készenlét-javaslat párja: 11, ad-*) ---- */
@@ -1013,4 +734,8 @@
   from {
     transform: scaleX(0);
   }
+}
+
+.pl-card-delete {
+  padding: var(--sp-3);
 }

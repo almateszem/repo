@@ -41,12 +41,17 @@ async function setupNutrition(foodDetail) {
        teli" sáv, azt a szám mondja meg, nem a rajz. A nulla cél ellen a
        védelem nem elméleti — a cél szerkeszthető, és a hányados NaN-ként
        érvénytelen CSS-szélességet adna. */
-    const intakeFill = $('[data-intake-fill]');
-    if (intakeFill) {
-      const goal = totals.goal.calories;
-      const ratio = goal > 0 ? Math.min(totals.intake / goal, 1) : 0;
-      intakeFill.style.width = `${Math.round(ratio * 100)}%`;
-    }
+    const ratioOf = (value, goal) => (goal > 0 ? Math.min(value / goal, 1) : 0);
+    const percent = Math.round(ratioOf(totals.intake, totals.goal.calories) * 100);
+    $('[data-intake-fill]')?.style.setProperty('--w', `${percent}%`);
+    const percentEl = $('[data-intake-percent]');
+    if (percentEl) percentEl.textContent = `${percent}%`;
+
+    const proteinGoal = totals.goal.protein;
+    const proteinPercent = Math.round(ratioOf(totals.protein, proteinGoal) * 100);
+    $('[data-protein-intake]')?.style.setProperty('--w', `${proteinPercent}%`);
+    const proteinGoalEl = $('[data-goal="protein"]');
+    if (proteinGoalEl) proteinGoalEl.textContent = `cél ${formatNumber(proteinGoal)} g`;
   };
   applyTotals(await api.getNutrition());
 

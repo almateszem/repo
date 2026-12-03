@@ -451,8 +451,6 @@ input.wk-chip:focus-visible {
    A check-in varázsló (.ci-*) is kimarad — az az űrlap változatlan marad. */
 
 .db-label,
-.nu-summary-unit,
-.nu-macro-unit,
 .rc-unit,
 .rc-body-row-label,
 .rc-scale-label,
@@ -485,7 +483,6 @@ input.wk-chip:focus-visible {
 .su-kicker,
 .ep-count,
 .ep-item-tag,
-.nu-summary-goal,
 .toast,
 .modal-title {
   font-family: var(--font-mono);
@@ -670,7 +667,7 @@ input.wk-chip:focus-visible {
      hőse melletti adatsorok. A minta a .ds-display --ds-display-size-jáé. */
   gap: var(--ds-row-gap, var(--sp-7));
   min-height: var(--tap-min);
-  padding: var(--sp-7) var(--sp-7);
+  padding: 11px 0;
 }
 
 /* Az elválasztó a sorok KÖZÉ kerül, szomszéd-szelektorral. A `:first-of-type`
@@ -687,23 +684,18 @@ input.wk-chip:focus-visible {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: 3px;
   min-width: 0;
 }
 
 .ds-row-name {
-  font-size: var(--fs-xl);
+  font-size: var(--fs-lg);
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .ds-row-sub {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: var(--ls-label-tight);
-  text-transform: uppercase;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
@@ -1259,8 +1251,10 @@ body:has(> .bg-waves) .au-screen {
 }
 
 /* Egy hasáb egymás alatti kártyái. */
+/* Flex, nem grid: így a ragadós kereső a teljes hasáb mentén ragad. */
 .pg-stack {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--sp-5);
   min-width: 0;
 }
