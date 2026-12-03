@@ -587,6 +587,7 @@
 /* ---- Meghívók és terv-ajánlatok ---- */
 .co-invite-block {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
 }
 
@@ -851,6 +852,7 @@
 
 .co-note-item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3);
 }
 

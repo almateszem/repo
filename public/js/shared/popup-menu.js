@@ -175,6 +175,7 @@ export function bindMoreMenus(root) {
   bindPopupMenu(root, {
     trigger: '.ds-more-btn',
     menu: '.ds-more-menu',
-    option: '.ds-more-item',
+    // A .pr-btn a blokkos program léptető gombja a Tervek menüjében
+    option: '.ds-more-item, .ds-more-menu .pr-btn',
   });
 }

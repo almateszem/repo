@@ -64,7 +64,7 @@ function syncWeightViews({ animateDelta = false } = {}) {
   const emptyEl = $('[data-weight-empty]');
   const deltaEl = $('[data-stat="weightDelta"]');
   // A Δ statot kísérő „kg" mértékegység — egyetlen bejegyzésnél elrejtjük
-  const deltaUnitEl = deltaEl?.parentElement && $('.db-stat-unit', deltaEl.parentElement);
+  const deltaUnitEl = deltaEl?.parentElement && $('.db-unit', deltaEl.parentElement);
 
   if (weightLog.length === 0) {
     /* Üres naplónál üres grafikon: korábban itt a kezdő demo-görbe állt, és

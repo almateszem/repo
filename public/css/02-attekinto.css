@@ -101,6 +101,12 @@
   color: var(--text-faint);
 }
 
+/* 320px-en a sorozat-pirula mellett nem fér ki a teljes dátum. */
+.chrome-hello-date {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .chrome-hello-day,
 .chrome-date {
   display: none;
