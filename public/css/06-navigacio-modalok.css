@@ -1,8 +1,218 @@
 /* Podium — 11–15: nav-gyűrű, oldalsáv, modálok, toast, breakpointok. (A sorrend a css/01-alap.css tartalomjegyzékében.) */
 
 /* ==========================================================================
-   11. Nav ring — mobil/tablet navigáció
+   11. Fő navigáció (side-nav-*) — alsó sáv / fülsáv / oldalsáv
    ========================================================================== */
+.side-nav-list {
+  display: flex;
+}
+
+.side-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  color: var(--text-faint);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.side-nav-link:hover {
+  color: var(--text-primary);
+}
+
+.side-nav-link[aria-current] {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+
+/* ---- Telefon: lebegő sáv a lap alján, mögötte sötétedő átmenet ---- */
+@media (max-width: 719px) {
+  html {
+    scroll-padding-bottom: var(--nav-clearance);
+  }
+
+  .side-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--z-nav-ring);
+    padding: 40px var(--sp-5) var(--nav-bar-bottom);
+    background: linear-gradient(to top, rgba(10, 10, 11, 0.95) 30%, rgba(10, 10, 11, 0));
+    pointer-events: none;
+  }
+
+  .side-nav-brand,
+  .side-nav-extra,
+  .side-nav-long {
+    display: none;
+  }
+
+  .side-nav-list {
+    height: var(--nav-bar-height);
+    padding: var(--sp-2);
+    border: 1px solid var(--fg-10);
+    border-radius: var(--r-pill);
+    background: rgba(24, 25, 29, 0.94);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+  }
+
+  .side-nav-list li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .side-nav-link {
+    flex-direction: column;
+    gap: var(--sp-1);
+    height: 100%;
+    font-size: 10px;
+  }
+
+  .side-nav-icon {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+}
+
+/* Alacsony, keskeny kijelző (kis telefon fektetve). */
+@media (max-width: 719px) and (max-height: 520px) {
+  :root {
+    --nav-bar-height: 52px;
+    --nav-bar-bottom: max(8px, var(--safe-bottom));
+  }
+}
+
+@media (min-width: 720px) {
+  .side-nav-icon,
+  .side-nav-short {
+    display: none;
+  }
+}
+
+/* ---- Tablet: fülsáv a fejléc alatt ---- */
+@media (min-width: 720px) and (max-width: 1179px) {
+  .side-nav {
+    position: sticky;
+    top: var(--header-h, 0px);
+    z-index: calc(var(--z-popover) - 1);
+    padding: 0 var(--sp-13) var(--sp-7);
+  }
+
+  .side-nav-brand {
+    display: none;
+  }
+
+  .side-nav-list {
+    gap: var(--sp-1);
+    padding: var(--sp-1);
+    border: 1px solid var(--fg-08);
+    border-radius: var(--r-pill);
+    background: rgba(20, 21, 24, 0.96);
+  }
+
+  .side-nav-list li {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+
+  .side-nav-link {
+    height: 40px;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-md);
+  }
+
+  .side-nav-link[aria-current] {
+    background: var(--surface-active);
+  }
+}
+
+/* Fektetett telefon: csak a fejléc marad fent, a fülsáv kigördül. */
+@media (min-width: 720px) and (max-width: 1179px) and (max-height: 520px) {
+  .side-nav {
+    position: static;
+  }
+}
+
+/* ---- Asztal: oldalsáv, alján a fejléc-sáv fiók-blokkjával (02-attekinto.css) ---- */
+@media (min-width: 1180px) {
+  body {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .app-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .side-nav {
+    position: sticky;
+    top: 0;
+    flex: 0 0 var(--sidebar-width);
+    height: 100vh;
+    padding: var(--sp-13) var(--sp-7) 130px;
+    border-right: 1px solid var(--fg-08);
+    background: rgba(10, 10, 11, 0.82);
+    overflow-y: auto; /* alacsony nézetablakban a lista görgethető */
+  }
+
+  .side-nav-brand {
+    margin-bottom: var(--sp-14);
+    padding: 0 var(--sp-5);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .side-nav-list {
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+
+  .side-nav-link {
+    justify-content: flex-start;
+    gap: var(--sp-5);
+    height: 44px;
+    padding: 0 var(--sp-7);
+    font-size: var(--fs-base);
+    font-weight: 600;
+  }
+
+  .side-nav-link::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: var(--r-full);
+  }
+
+  .side-nav-link[aria-current] {
+    background: var(--fg-10);
+  }
+
+  .side-nav-link[aria-current]::before {
+    background: currentColor;
+  }
+}
+
+/* ==========================================================================
+   12. Navkarika — választható telefonos navigáció (nav-*, nl)
+   ========================================================================== */
+.nav-ring-fade,
+.nav-ring-wrap {
+  display: none;
+}
+
 .nav-ring-fade {
   position: fixed;
   left: 0;
@@ -45,7 +255,7 @@
      együtt elmarad: opak háttér mögött nincs mit elmosni, a stacking
      contextet és a mobil GPU-költséget viszont továbbra is hozná. */
   background: var(--surface-panel);
-  border: 2px solid var(--fg-92);
+  border: 2px solid var(--fg-40);
   box-shadow: var(--shadow-knob);
   cursor: grab;
   touch-action: none;
@@ -127,25 +337,16 @@
 }
 
 .nav-knob.is-armed {
-  border-color: var(--c-accent);
+  border-color: var(--fg-100);
 }
 
-/* „Itt vagy" — mobilon eddig SEMMI nem mutatta az aktív oldalt: az
-   aria-current csak a side-nav linkjeire kerül, azok viszont 1180px alatt
-   display:none-ok. A gyűrű annak az iránynak a feliratát emeli ki, amelyik az
-   aktuális oldalra mutat; a script.js syncNavRingState-je kapcsolja az
-   .is-current osztályt. */
+/* Az aktuális oldal felirata; az .is-current osztályt a router kapcsolja. */
 .nl.is-current {
   color: var(--text-primary);
 }
 
-/* A pont accent marad: a felirat fehér (a kis piros szöveg nem érné el az AA
-   kontrasztot), a jelölő viszont nem szöveg. Eddig --c-ok (zöld) volt, ami egy
-   MÁSIK jelentést hordoz a lapokon (készenlét, teljesítve) — itt viszont nem
-   állapotot jelöl, hanem azt, hogy melyik irányban állunk. */
 .nl.is-current::after {
   content: ' ·';
-  color: var(--c-accent);
 }
 
 .nl--up {
@@ -169,40 +370,23 @@
   transform: translate(0, -50%);
 }
 
-/* A fix gyűrű és kifakulása nem takarhatja a tartalmat ott, ahol a feladat a
-   fontos, és nincs rá szükség:
-   - a folyamat-oldalakon (check-in, terv-építő, gyakorlat-választó) saját
-     vissza-nyíl és fő gomb van, a gyűrű csak a "Tovább" / "Terv mentése"
-     gombot takarta;
-   - szövegmezőn álló fókusznál a billentyűzet amúgy is elviszi a hely nagy
-     részét, a gyűrű pedig a fókuszált mezőt fedte volna. */
-body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-picker'])
-  :is(.nav-ring-fade, .nav-ring-wrap),
-body:has(
-    :is(
-      input:not(
-        [type='checkbox'],
-        [type='radio'],
-        [type='range'],
-        [type='button'],
-        [type='submit']
-      ),
-      textarea,
-      select
-    ):focus
-  )
-  :is(.nav-ring-fade, .nav-ring-wrap) {
-  display: none;
+@media (max-width: 719px) {
+  body[data-phone-nav='ring'] {
+    --nav-clearance: calc(var(--nav-ring-bottom) + 146px);
+  }
+
+  body[data-phone-nav='ring'] .side-nav {
+    display: none;
+  }
+
+  body[data-phone-nav='ring'] :is(.nav-ring-fade, .nav-ring-wrap) {
+    display: block;
+  }
 }
 
-/* A rejtett gyűrű helyét sem kell szabadon hagyni a lap alján. */
-body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-picker']) {
-  --nav-clearance: calc(var(--sp-12) + var(--safe-bottom));
-}
-
-/* Alacsony (főleg fekvő) kijelzőn a 164px-es sáv a nézetablak felét vinné el. */
-@media (max-height: 520px) {
-  :root {
+/* Alacsony (főleg fekvő) kijelzőn a karika a nézetablak felét vinné el. */
+@media (max-width: 719px) and (max-height: 520px) {
+  body[data-phone-nav='ring'] {
     --nav-ring-bottom: max(20px, calc(var(--safe-bottom) + 12px));
     --nav-clearance: calc(var(--nav-ring-bottom) + 92px);
   }
@@ -218,18 +402,32 @@ body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-
   }
 }
 
-/* A fókuszba görgetett elem (pl. a súlymező) ne a gyűrű alá kerüljön. */
-@media (max-width: 1179px) {
-  html {
-    scroll-padding-bottom: var(--nav-clearance);
+/* Telefonon a navigáció nem takarhatja a feladatot: a folyamat-oldalaknak
+   saját vissza- és fő gombjuk van, szövegmezőnél pedig a billentyűzet úgyis
+   elviszi a hely nagy részét. */
+@media (max-width: 719px) {
+  body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-picker'])
+    :is(.side-nav, .nav-ring-fade, .nav-ring-wrap),
+  body:has(
+      :is(
+        input:not(
+          [type='checkbox'],
+          [type='radio'],
+          [type='range'],
+          [type='button'],
+          [type='submit']
+        ),
+        textarea,
+        select
+      ):focus
+    )
+    :is(.side-nav, .nav-ring-fade, .nav-ring-wrap) {
+    display: none;
   }
-}
 
-/* ==========================================================================
-   12. Side nav — desktop navigáció (mobil nézetben rejtve)
-   ========================================================================== */
-.side-nav {
-  display: none;
+  body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-picker']) {
+    --nav-clearance: calc(var(--sp-12) + var(--safe-bottom));
+  }
 }
 
 /* ==========================================================================
@@ -491,142 +689,6 @@ body:is([data-page='checkin'], [data-page='plan-builder'], [data-page='exercise-
 /* ==========================================================================
    15. Breakpointok
    ========================================================================== */
-
-/* ---- ≥1180px: a sidebar átveszi a nav gyűrű szerepét ---- */
-@media (min-width: 1180px) {
-  body {
-    display: flex;
-    align-items: flex-start;
-  }
-
-  .side-nav {
-    display: flex;
-    flex-direction: column;
-    position: sticky;
-    top: 0;
-    flex: 0 0 var(--sidebar-width);
-    height: 100vh;
-    /* Alul a fejléc-sávnak tartunk helyet: az ráfekszik az oldalsávra, és
-       enélkül eltakarná az utolsó menüpontot alacsony nézetablakban. */
-    padding: var(--sp-13) var(--sp-9) calc(var(--sp-16) + var(--sp-11));
-    /* Panel-felület, mint a modáloké és a nav-korongé. A .app-chrome ugyanezt
-       kapja lent: desktopon az is ebben a hasábban ül, és két különböző
-       felület egymás alatt látható színtörést adna. */
-    background: var(--surface-panel);
-    border-right: 1px solid var(--hair);
-    overflow-y: auto; /* alacsony nézetablakban a nav görgethető marad */
-  }
-
-  /* A fejléc-sáv desktopon az oldalsáv aljára költözik — ez a dizájn „Fiók"
-     blokkja. Fixen ül, tehát kikerül a body flex-sorából (különben harmadik
-     oszlopként ékelődne a nav és a tartalom közé), és a görgetéstől
-     függetlenül elérhető marad. */
-  .app-chrome {
-    position: fixed;
-    left: 0;
-    bottom: 0;
-    top: auto;
-    width: var(--sidebar-width);
-    flex-wrap: wrap;
-    gap: var(--sp-3);
-    padding: var(--sp-6) var(--sp-9);
-    /* Ugyanaz a felület, mint a fölötte lévő .side-nav-é: desktopon a kettő
-       egy hasáb, két különböző háttér látható színtörést adna a varratnál. */
-    background: var(--surface-panel);
-    border-bottom: none;
-    border-top: 1px solid var(--hair);
-    border-right: 1px solid var(--hair);
-  }
-
-  /* A telefonos fekete → átlátszó átmenet itt nem kell: saját panelje van */
-  .app-chrome::before {
-    display: none;
-  }
-
-  /* A márkajel mono nagybetűs, erős ritkítással — a belépő .ds-eyebrow
-     márkajelének nagyobb testvére. A .22em-hez nincs token: a fájl minden
-     letter-spacingje nyers érték ezen a szinten, és ez az egyetlen hely, ahol
-     ekkora ritkítás kell. */
-  .side-nav-brand {
-    font-family: var(--font-mono);
-    font-size: var(--fs-md);
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    margin-bottom: var(--sp-14);
-  }
-
-  .side-nav-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-  }
-
-  /* A sugár elmarad (a token amúgy is 0, de a sor a kártyás nyelv maradványa
-     volt). A bal oldali hely az aktív jelölőé: minden elem behúzva tartja,
-     hogy az aktívvá válás ne tologassa a szöveget. */
-  .side-nav-link {
-    display: block;
-    padding: var(--sp-5) var(--sp-6) var(--sp-5) var(--sp-12);
-    position: relative;
-    color: var(--fg-60);
-    text-decoration: none;
-    font-size: var(--fs-base);
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    transition:
-      background var(--t-fast),
-      color var(--t-fast);
-  }
-
-  .side-nav-link:hover {
-    background: var(--surface-hover);
-    color: var(--text-primary);
-  }
-
-  /* Az aktív oldal erősebb hátteret kap, hogy hover mellett is
-     megkülönböztethető legyen, és egy accent ■ jelölőt a bal szélén.
-
-     A horgony az aria-current attribútum, nem osztály — a js/app/router.js
-     setAttribute/removeAttribute-tal kezeli. A 'page' az oldal maga, a
-     'true' a flow-oldal szülő-eleme (pl. Terv-építőnél a Tervek). */
-  .side-nav-link[aria-current] {
-    background: var(--surface-strong);
-    color: var(--text-primary);
-  }
-
-  .side-nav-link[aria-current]::before {
-    content: '■';
-    position: absolute;
-    left: var(--sp-5);
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--c-accent);
-    /* 8px: a ■ karakter a betűméretnél nagyobbnak látszik, mert a glifa
-       kitölti a sort. Ennél nagyobb mérettel a jelölő a szövegre ért. */
-    font-size: 8px;
-    line-height: 1;
-  }
-
-  .app-content {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .app-page {
-    max-width: var(--page-max-desktop);
-    padding: var(--sp-15) var(--sp-14);
-  }
-
-  .nav-ring-fade,
-  .nav-ring-wrap {
-    display: none;
-  }
-}
 
 /* ---- ≥1280px: a dashboard többkártyás griddé bővül ---- */
 @media (min-width: 1280px) {

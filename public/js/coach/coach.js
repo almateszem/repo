@@ -7,6 +7,7 @@ import { shared } from '../shared/page-hooks.js';
 import { prefs } from '../shared/prefs.js';
 import { showToast } from '../shared/toast.js';
 import { animateCoachRatings, navigate, refreshNavRing } from '../app/router.js';
+import { coachBadgeCounts } from './badge-count.js';
 import { renderAthleteList, renderCoachPanel } from './coach-view.js';
 import { athleteTier, renderStatList } from './coach-shared.js';
 import { renderPlans } from '../plans/plans.js';
@@ -456,6 +457,8 @@ async function setupCoachPage(athleteDetail, confirmAction) {
    * észrevétlen maradna. A kettőt egy szám fogja össze („mennyi vár rád
    * ott"), a felolvasott címke viszont kibontja, miből áll.
    */
+  const chromeBadge = $('[data-coach-badge]');
+
   function renderToggleBadges() {
     const setBadge = (badge, count, describe) => {
       const button = badge.closest('.co-toggle-btn');
@@ -465,10 +468,20 @@ async function setupCoachPage(athleteDetail, confirmAction) {
       else button.removeAttribute('aria-label');
     };
 
+    const counts = coachBadgeCounts(coachData, panel);
+    if (chromeBadge) {
+      chromeBadge.textContent = counts.total > 0 ? String(counts.total) : '';
+      chromeBadge.hidden = counts.total === 0;
+      chromeBadge.parentElement.setAttribute(
+        'aria-label',
+        counts.total > 0 ? `Edző és üzenetek — ${counts.total} új` : 'Edző és üzenetek',
+      );
+    }
+
     const invites = coachData.invites.length;
     const offers = (coachData.planOffers ?? []).length;
     const coachUnread = coachData.coach?.unread ?? 0;
-    setBadge(inviteBadge, invites + offers + coachUnread, () =>
+    setBadge(inviteBadge, counts.client, () =>
       [
         'Edződ',
         invites > 0 ? `${invites} új meghívó` : null,
@@ -479,8 +492,7 @@ async function setupCoachPage(athleteDetail, confirmAction) {
         .join(' — '),
     );
 
-    const athleteUnread = panel.athletes.reduce((sum, athlete) => sum + athlete.unread, 0);
-    setBadge(athleteBadge, athleteUnread, () => `Edzetteim — ${athleteUnread} olvasatlan üzenet`);
+    setBadge(athleteBadge, counts.manager, () => `Edzetteim — ${counts.manager} olvasatlan üzenet`);
   }
 
   /** Az alapértelmezett nézet: amelyik oldalon a fióknak épp van dolga. */

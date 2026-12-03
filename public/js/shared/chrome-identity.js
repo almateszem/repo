@@ -31,8 +31,9 @@ export const initials = (name) =>
     .map((word) => Array.from(word)[0].toLocaleUpperCase('hu-HU'))
     .join('');
 
-/** A nap neve kisbetűvel („csütörtök") — a nagybetűsítést a CSS végzi. */
-export const weekdayLabel = (date) => date.toLocaleDateString('hu-HU', { weekday: 'long' });
+/** A nap neve („csütörtök”, röviden „Cs”) — a nagybetűsítést a CSS végzi. */
+export const weekdayLabel = (date, style = 'long') =>
+  date.toLocaleDateString('hu-HU', { weekday: style });
 
 const each = (selector, fn) => document.querySelectorAll(selector).forEach(fn);
 
@@ -50,16 +51,16 @@ export function paintChromeName(name) {
   });
 }
 
-/** A dátum („11.12.") és a telefonos sor napja („csütörtök · 11.12.").
+/** A nap és a dátum: röviden („Cs · 11.12.”) és tableten teljes nappal.
     A `today` a kérésekkel azonos clientDate() ("ÉÉÉÉ.HH.NN"). */
 export function paintChromeDate(today) {
   const [year, month, day] = today.split('.');
   const short = `${month}.${day}.`;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
   each('[data-chrome-date]', (el) => {
-    el.textContent = short;
+    el.textContent = `${weekdayLabel(date, 'short')} · ${short}`;
   });
-  const weekday = weekdayLabel(new Date(Number(year), Number(month) - 1, Number(day)));
   each('[data-chrome-day]', (el) => {
-    el.textContent = `${weekday} · ${short}`;
+    el.textContent = `${weekdayLabel(date)} · ${short}`;
   });
 }

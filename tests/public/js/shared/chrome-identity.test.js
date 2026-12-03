@@ -38,4 +38,5 @@ test('egyszavas névnél egy betű a monogram, üresnél semmi', () => {
 test('a nap neve magyarul, a helyi dátumból', () => {
   assert.equal(weekdayLabel(new Date(2026, 10, 12)), 'csütörtök');
   assert.equal(weekdayLabel(new Date(2026, 10, 16)), 'hétfő');
+  assert.equal(weekdayLabel(new Date(2026, 10, 12), 'short'), 'Cs');
 });

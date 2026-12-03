@@ -191,6 +191,15 @@ function showPage(name) {
     else if (target === activeSection) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   });
+  // Telefonon az Edző és a Profil a fejlécből nyílik: ott is jelezzük, hol vagy.
+  for (const [selector, target] of [
+    ['.chrome-coach', 'coach'],
+    ['.db-profile', 'profile'],
+  ]) {
+    const el = $(selector);
+    if (target === name) el?.setAttribute('aria-current', 'page');
+    else el?.removeAttribute('aria-current');
+  }
   syncNavRingState(name);
   // A CSS ebből tudja elrejteni a gyűrűt a folyamat-oldalakon (A1).
   document.body.dataset.page = name;

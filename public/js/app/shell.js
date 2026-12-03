@@ -14,23 +14,26 @@ import { currentPage, navigate } from './router.js';
    Fejléc-magasság
    ====================================================================== */
 
-/* A ragadós keresősávok (Táplálkozás, gyakorlat- és edzés-választó) a
-   fejléc-sáv ALATT állnak meg, ezért tudniuk kell a magasságát. Telefonon a
-   fejléc ragadós és a lap tetején ül; asztalon az oldalsáv aljára kerül
-   (fixed), ott a kereső a lap tetejéig mehet (0). A magasság a betűmérettel
-   és a sorozat-jelvénnyel is változhat, ezért figyeljük. */
+/* A ragadós sávok (keresők, tableten a fülsáv) a fejléc ALATT állnak meg:
+   --header-h a fejléc magassága, --chrome-h a fejlécé és a vele ragadó fülsávé
+   együtt. Asztalon mindkettő 0, mert a navigáció az oldalsávban van. */
 function setupChromeHeight() {
-  const chrome = $('.app-chrome');
-  if (!chrome) return;
+  const header = $('.app-chrome');
+  const nav = $('.side-nav');
+  if (!header || !nav) return;
+  const isDesktop = window.matchMedia('(min-width: 1180px)');
+  const stickyHeight = (el) =>
+    !isDesktop.matches && getComputedStyle(el).position === 'sticky' ? el.offsetHeight : 0;
   const sync = () => {
-    const inFlow = getComputedStyle(chrome).position === 'sticky';
-    document.documentElement.style.setProperty(
-      '--chrome-h',
-      inFlow ? `${chrome.offsetHeight}px` : '0px',
-    );
+    const headerHeight = stickyHeight(header);
+    const root = document.documentElement.style;
+    root.setProperty('--header-h', `${headerHeight}px`);
+    root.setProperty('--chrome-h', `${headerHeight + stickyHeight(nav)}px`);
   };
-  new ResizeObserver(sync).observe(chrome);
-  window.matchMedia('(min-width: 1180px)').addEventListener('change', sync);
+  const observer = new ResizeObserver(sync);
+  observer.observe(header);
+  observer.observe(nav);
+  window.addEventListener('resize', sync);
   sync();
 }
 

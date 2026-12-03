@@ -264,18 +264,12 @@
   --page-max-desktop: 640px;
   --page-max-wide: 760px;
   --sidebar-width: 240px;
-  /* Alsó hely a fix nav gyűrűnek mobil nézetben. 200px volt — egy 667px magas
-     telefonon a nézetablak 30%-a. A gyűrű lejjebb és laposabban ül (lásd 11.
-     szakasz), így 186px elég (a gyűrű alja 40px-re ül az éltől).
-
-     A gyűrű alja legalább 40px, de a hornyolt telefonok alsó biztonsági
-     sávja fölé is kerül. A böngésző jelenleg a biztonságos területen belül
-     rajzol (nincs viewport-fit=cover), ezért az env() értéke 0 és semmi nem
-     változik; ha az app később edge-to-edge lesz, a gyűrű nem kerül a
-     kezdőképernyő-csík alá. */
+  /* Alsó hely a telefonos navigációnak; nagyobb szélességen csak lapmargó. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-bar-height: 68px;
+  --nav-bar-bottom: max(22px, calc(var(--safe-bottom) + 8px));
   --nav-ring-bottom: max(40px, calc(var(--safe-bottom) + 12px));
-  --nav-clearance: calc(var(--nav-ring-bottom) + 146px);
+  --nav-clearance: calc(var(--nav-bar-bottom) + var(--nav-bar-height) + 34px);
 }
 
 /* A világos téma helye. A prototípusban opció (paper: #f4f2ed), de a
@@ -1207,6 +1201,7 @@ body:has(> .bg-waves) .au-screen {
 @media (min-width: 720px) {
   :root {
     --page-max: 680px;
+    --nav-clearance: 64px;
   }
 
   .app-page.pg-grid {
