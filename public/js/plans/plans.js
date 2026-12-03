@@ -18,6 +18,7 @@ import {
   todayIndex,
 } from '../shared/plan-week.js';
 import { hooks } from '../shared/page-hooks.js';
+import { bindMoreMenus } from '../shared/popup-menu.js';
 import { showToast } from '../shared/toast.js';
 import { navigate, onPageShow } from '../app/router.js';
 import { programCardActions, stateLine } from '../program/program-run.js';
@@ -62,6 +63,7 @@ function setupPlans(planBuilder, workout, confirmAction, programBuilder = null) 
     });
   }
 
+  bindMoreMenus($('[data-list="plans"]'));
   $('[data-list="plans"]').addEventListener('click', (event) => {
     // Szerkesztés — a saját terv a terv-építőbe töltődik
     const editBtn = event.target.closest('.pl-card-edit');
@@ -224,10 +226,10 @@ function weekStrip(plan) {
 }
 
 /** Egy terv-kártya ({ name, meta, progress, week, active, own?, id? })
-    felépítése a Tervek listájához. A szerkesztés gomb csak a saját
-    (terv-építős) terveken látszik. */
+    felépítése a Tervek listájához. */
 function planCardEl(plan) {
   const card = cloneTemplate('tpl-plan');
+  card.classList.toggle('ds-card--main', Boolean(plan.active));
   $('.pl-card-name', card).textContent = plan.name;
   $('.pl-card-meta', card).textContent = plan.meta;
   // A blokkos programnak nincs hete: a helyzete (ciklus, nap) látszik helyette
@@ -240,7 +242,8 @@ function planCardEl(plan) {
      aktiválás bekéri a TM-eket, ezért nem a sima aktiváló gomb viszi. */
   if (plan.kind === 'program') {
     $('.pl-card-meta', card).textContent = `${plan.meta} · ${stateLine(plan)}`;
-    $('.pl-card-info', card).append(
+    // Aktív programnál a léptetés a „⋯” menüben van, különben az aktiválás a kártyán
+    (plan.active ? $('.ds-more-menu', card) : card).append(
       programCardActions(plan, { onChange: afterProgramChange, confirmAction: programConfirm }),
     );
   }
@@ -266,16 +269,15 @@ function planCardEl(plan) {
   const progress = $('.pl-progress', card);
   progress.setAttribute('aria-valuenow', String(plan.progress));
   progress.setAttribute('aria-label', `${plan.name} — ${plan.progress}% teljesítve`);
-  $('.pl-progress-fill', card).style.width = plan.progress + '%';
+  $('.pl-progress-fill', card).style.setProperty('--w', `${plan.progress}%`);
+  $('.pl-progress-text', card).textContent = `${plan.progress}%`;
 
   const deleteBtn = $('.pl-card-delete', card);
   deleteBtn.dataset.planId = plan.id;
   deleteBtn.setAttribute('aria-label', `${plan.name} törlése`);
 
   const editBtn = $('.pl-card-edit', card);
-  editBtn.hidden = false;
   editBtn.dataset.planId = plan.id;
-  editBtn.title = 'Terv szerkesztése';
   editBtn.setAttribute('aria-label', `${plan.name} szerkesztése`);
 
   const openBtn = $('.pl-card-open', card);
@@ -290,11 +292,15 @@ function planCardEl(plan) {
 function renderPlanList(plans) {
   const list = $('[data-list="plans"]');
   list.replaceChildren();
-  plans.forEach((plan, index) => {
-    const card = planCardEl(plan);
-    card.dataset.planIndex = index;
-    list.appendChild(card);
-  });
+  // Az aktív terv áll elöl; az index a lekért lista sorrendje marad
+  plans
+    .map((plan, index) => ({ plan, index }))
+    .sort((a, b) => Number(Boolean(b.plan.active)) - Number(Boolean(a.plan.active)))
+    .forEach(({ plan, index }) => {
+      const card = planCardEl(plan);
+      card.dataset.planIndex = index;
+      list.appendChild(card);
+    });
   $('[data-plans-empty]').hidden = plans.length > 0;
 }
 

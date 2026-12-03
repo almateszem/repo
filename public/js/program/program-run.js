@@ -85,7 +85,7 @@ const button = (text, cls = '') =>
 
 /** Ciklus vége: az új TM-ek jóváhagyása, utána indul a következő ciklus. */
 function renderReviewCard(container, review, { onDone }) {
-  const ok = button('Jóváhagyom, indulhat a következő ciklus', 'is-primary');
+  const ok = button('Jóváhagyom, indulhat a következő ciklus', 'ds-cta');
   const card = h(
     'section',
     { class: 'pr-card' },
@@ -116,7 +116,7 @@ function renderReviewCard(container, review, { onDone }) {
 /** Ciklus közben egy szabály beütött: elfogadás (onnan építkeznek tovább a
     szabályok) vagy elvetés (a TM marad). */
 function renderMidCard(container, mid, { onDone }) {
-  const accept = button('Elfogadom', 'is-primary');
+  const accept = button('Elfogadom', 'ds-cta');
   const reject = button('Elvetem');
   const card = h(
     'section',
@@ -190,7 +190,7 @@ async function openActivation(planId, { onDone }) {
   );
   const ormRows = needs.oneRms.map((ex) => field('orm', ex, null, null));
   const known = Object.keys(tms).filter((ex) => !missingTms.some((n) => n.exercise === ex));
-  const ok = button('Aktiválás', 'is-primary');
+  const ok = button('Aktiválás', 'ds-cta');
   const cancel = button('Mégse');
   const box = h(
     'div',
@@ -392,7 +392,7 @@ export function setupProgramRun({ reload }) {
       h(
         'div',
         { class: 'pr-strip' },
-        h('span', { class: 'pr-strip-tag', text: 'PROGRAM' }),
+        h('span', { class: 'ds-pill', text: 'PROGRAM' }),
         h('span', { text: `${p.cycle}. ciklus · ${p.title} · ${p.pos + 1}/${p.total}. nap` }),
       ),
       missing.length

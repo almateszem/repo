@@ -1249,6 +1249,15 @@ body:has(> .bg-waves) .au-screen {
   padding: var(--sp-5) var(--sp-7) var(--nav-clearance);
 }
 
+/* Oldalcím. */
+.pg-title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
 /* Egy hasáb egymás alatti kártyái. */
 /* Flex, nem grid: így a ragadós kereső a teljes hasáb mentén ragad. */
 .pg-stack {

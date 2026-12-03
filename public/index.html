@@ -1394,21 +1394,23 @@
            (a kártyákat a frontend tölti fel az API-ból)
            ================================================================ -->
         <section
-          class="app-page pl-page pg-wide"
+          class="app-page pl-page pg-grid"
           data-page="plans"
           aria-labelledby="title-plans"
           hidden
         >
-          <header class="pl-header">
-            <h2 id="title-plans">Edzésterveid</h2>
-            <!-- A terv-építő flow-oldalra visz (#plan-builder) -->
-            <button class="pl-new" type="button" data-action="new-plan">+ Új terv</button>
-            <button class="pl-new" type="button" data-action="new-program">
-              + Új blokkos program
-            </button>
+          <header class="pl-header pg-full">
+            <span class="db-label" aria-hidden="true">Tervek</span>
+            <h2 class="pg-title" id="title-plans">Edzésterveid</h2>
+            <div class="pl-actions">
+              <button class="pl-new ds-cta" type="button" data-action="new-plan">+ Új terv</button>
+              <button class="pl-new ds-btn" type="button" data-action="new-program">
+                + Új blokkos program
+              </button>
+            </div>
           </header>
-          <ul class="pl-list" data-list="plans"></ul>
-          <p class="pl-empty" data-plans-empty hidden>Még nincs edzésterved.</p>
+          <ul class="pl-list pg-full" data-list="plans"></ul>
+          <p class="pl-empty pg-full" data-plans-empty hidden>Még nincs edzésterved.</p>
         </section>
 
         <!-- ================================================================
@@ -3784,42 +3786,46 @@
     </template>
 
     <template id="tpl-plan">
-      <li class="pl-card ds-row">
-        <div class="pl-card-info ds-row-main">
-          <span class="pl-card-head">
-            <span class="pl-card-name ds-row-name"></span>
-            <!-- Egyszerre egy aktív terv: csak annak a hete töltődik az Edzés oldalra -->
-            <span class="pl-card-active" hidden>Aktív</span>
-            <button class="pl-card-activate" type="button" hidden>Aktiválás</button>
-          </span>
-          <span class="pl-card-meta ds-row-sub"></span>
-          <!-- A hét: napok betűje + állapota. Az edzésnap gombja azt a napot
-             tölti az edzésnaplóba (így bármelyik nap edzése elindítható). -->
-          <div class="pl-week ds-grid" role="group" aria-label="A terv hete"></div>
-          <!-- A mai készenlét figyelmeztetése (tiltott / óvatos gyakorlatok) -->
-          <span class="pl-card-safety" hidden></span>
-          <div class="pl-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-            <span class="pl-progress-fill"></span>
+      <li class="pl-card ds-card">
+        <div class="pl-card-top">
+          <div class="pl-card-info">
+            <span class="pl-card-head">
+              <span class="pl-card-name"></span>
+              <!-- Egyszerre egy aktív terv: csak annak a hete töltődik az Edzés oldalra -->
+              <span class="pl-card-active ds-pill" data-level="high" hidden>Aktív</span>
+            </span>
+            <span class="pl-card-meta"></span>
+          </div>
+          <button class="pl-card-open tap-target" type="button">→</button>
+          <div class="ds-more">
+            <button
+              class="ds-more-btn tap-target"
+              type="button"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-label="További műveletek"
+            >
+              ⋯
+            </button>
+            <div class="ds-more-menu ds-menu ds-menu--list" hidden>
+              <button class="pl-card-edit ds-more-item" type="button">Szerkesztés</button>
+              <button class="pl-card-delete ds-more-item ds-more-item--danger" type="button">
+                Törlés
+              </button>
+            </div>
           </div>
         </div>
-        <!-- Szerkesztés — csak a saját (terv-építős) terveken látszik -->
-        <button class="pl-card-edit tap-target" type="button" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4 20h4l10.5-10.5a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16v4zm13.8-13.8 1.4 1.4"
-            />
-          </svg>
-        </button>
-        <!-- Törlés — a terv-lista eddig kizárólag nőni tudott -->
-        <button
-          class="pl-card-delete ds-icon-del ds-icon-del--inline tap-target"
-          type="button"
-          aria-label="Terv törlése"
-          title="Terv törlése"
-        >
-          ✕
-        </button>
-        <button class="pl-card-open tap-target" type="button">→</button>
+        <!-- Az edzésnap gombja azt a napot tölti az edzésnaplóba. -->
+        <div class="pl-week" role="group" aria-label="A terv hete"></div>
+        <!-- A mai készenlét figyelmeztetése (tiltott / óvatos gyakorlatok) -->
+        <span class="pl-card-safety" hidden></span>
+        <div class="pl-card-progress">
+          <div class="pl-progress ds-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <span class="pl-progress-fill ds-bar-fill"></span>
+          </div>
+          <span class="pl-progress-text" aria-hidden="true"></span>
+        </div>
+        <button class="pl-card-activate ds-btn" type="button" hidden>Aktiválás</button>
       </li>
     </template>
 
