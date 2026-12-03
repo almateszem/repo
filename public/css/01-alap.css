@@ -451,43 +451,14 @@ input:focus:not(:focus-visible) {
    A check-in varázsló (.ci-*) is kimarad — az az űrlap változatlan marad. */
 
 .db-label,
-.fd-macro-label,
-.fd-macro-unit,
-.fd-goal-label {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  font-weight: 600;
-}
-
-/* Szekciócímek: ugyanaz a nyelv, valamivel szűkebb ritkítással, mert
-   hosszabbak — a „TESTÖSSZETÉTEL" .16em-mel már kifutna a keskeny kártyából. */
-.st-section-title,
 .co-modal-section-title,
 .fd-section-label,
 .wk-progress-title,
-.notif-title,
-.su-stat-unit,
-.su-kicker,
-.ep-count,
-.ep-item-tag,
-.toast,
-.modal-title {
+.su-kicker {
   font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  letter-spacing: var(--ls-label-tight);
-  font-weight: 700;
-}
-
-/* Mérőszámok: sűrítve és táblázatos számokkal, hogy a másodpercenként
-   frissülő értékek (stopper, kalória) ne ugráltassák a sort. */
-.nu-summary-value,
-.nu-macro-value,
-/* A .pf-stat-value szándékosan hiányzik: a profil összesítői a .ds-display
-   primitívet viselik, az ezt a két tulajdonságot már megadja. */
-.su-stat-value {
-  letter-spacing: var(--ls-display);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================

@@ -431,7 +431,7 @@
 }
 
 /* ==========================================================================
-   13. Modálok — közös alap (technika videó + beállítások + étel + megerősítés)
+   13. Ablakok — közös alap
    ========================================================================== */
 .modal {
   position: fixed;
@@ -440,10 +440,10 @@
   display: none;
   align-items: center;
   justify-content: center;
-  padding: var(--sp-9);
+  padding: var(--sp-7);
 }
 
-.modal.is-open {
+.modal:is(.is-open, .is-closing) {
   display: flex;
 }
 
@@ -452,30 +452,111 @@
   inset: 0;
   background: var(--scrim-modal);
   backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   animation: fade-in var(--t-base) both;
 }
 
 .modal-card {
   position: relative;
   width: 100%;
-  max-width: 420px;
-  max-height: 100%; /* alacsony nézetablakban a kártya görgethető, nem lóg ki */
+  max-width: 460px;
+  max-height: 100%;
+  padding: var(--sp-9);
   overflow-y: auto;
-  /* A modál-lap felülete a --surface-panel (a token kommentje eddig is ezt
-     ígérte, csak nem volt használója a modálokon). A --c-bg-raised-hez képest
-     sötétebb és semlegesebb — a fátyol fölött így válik el a laptól.
-     FIGYELEM: az étel-modál sticky akció-sávja (.fd-bar) ugyanezt a színt
-     használja a gradiensében; a kettő együtt mozog. */
-  background: var(--surface-panel);
-  border: 1px solid var(--hair);
-  padding: var(--sp-10);
+  border: 1px solid var(--border-main);
+  border-radius: var(--r-card);
+  background: var(--surface-main);
   box-shadow: var(--shadow-modal);
+  scrollbar-width: thin;
   animation: modal-in var(--t-base) both;
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-8);
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.modal-close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -4px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--surface-btn);
+  color: var(--fg-85);
+  font-size: var(--fs-base);
+}
+
+.modal-close:hover {
+  background: var(--surface-active);
+}
+
+.modal.is-closing .modal-card {
+  animation: modal-out 0.18s ease both;
+}
+
+.modal.is-closing .modal-backdrop {
+  animation: fade-out 0.18s ease both;
+}
+
+.video-modal-soon,
+.confirm-modal-text {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* ---- Megerősítő ablak: a törlés a hiba színét viseli, nem a fő gombét ---- */
+.confirm-modal-actions {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-9);
+}
+
+.confirm-modal-actions > button {
+  flex: 1;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 var(--sp-5);
+  font-size: var(--fs-base);
+  text-align: center;
+}
+
+.confirm-ok:not(.ds-cta) {
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-alert);
+  color: var(--fg-100);
+  font-weight: 800;
+}
+
+.confirm-ok:not(.ds-cta):hover {
+  filter: brightness(1.1);
 }
 
 @keyframes fade-in {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
     opacity: 0;
   }
 }
@@ -487,153 +568,46 @@
   }
 }
 
-.modal-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  padding-bottom: var(--sp-6);
-  margin-bottom: var(--sp-9);
-  border-bottom: 1px solid var(--hair);
-}
-
-.modal-head h3 {
-  /* A címke-stílusú címek (.modal-title) tipográfiáját a 2b. szakasz
-     szekciócím-gyűjtője adja — itt csak a méret, a sormagasság és a szín áll.
-     A mondat-stílusú címek (.modal-head--sentence) a címke-receptet meg sem
-     kapják, tehát nincs mit visszavonniuk. */
-  margin: 0;
-  font-size: var(--fs-2xs);
-  line-height: 1.3;
-  color: var(--text-muted);
-}
-
-/* Mondat-stílusú cím (.modal-head--sentence): a megerősítő és a javaslat-
-   ablak címe kérdés vagy állítás („Biztosan folytatod?"), nem rovatnév; az
-   étel-részlet modálé maga az étel NEVE (a méretét a saját szabálya adja). */
-.modal-head--sentence h3 {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  color: var(--fg-60);
-  font-size: var(--fs-xl);
-  padding: 2px;
-  transition: color var(--t-fast);
-}
-
-.modal-close:hover {
-  color: var(--fg-100);
-}
-
-/* A videós technika-napló még nem készült el — az ablak csak ezt mondja ki. */
-.video-modal-soon {
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  color: var(--text-secondary);
-  margin: 0;
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
 }
 
 /* ==========================================================================
-   13b. Megerősítő ablak — adatvesztéssel járó műveletekhez
-   A közös modál-alapra épül (lásd fent); itt csak a szűkebb kártya és a
-   gombpár van. A megerősítő gomb hangsúlyos, de a színe a veszélyt jelzi:
-   a „Mégse" a semleges, könnyen elérhető választás.
-   ========================================================================== */
-.confirm-modal-card {
-  max-width: 400px;
-}
-
-.confirm-modal-text {
-  margin: 0 0 var(--sp-9);
-  font-size: var(--fs-md);
-  line-height: 1.55;
-  color: var(--text-secondary);
-}
-
-/* A két gomb egy összefüggő sáv két szegmense: a rést a .ds-grid
-   hajszálvonal-háttere adja (osztályként fel van téve). Keret nincs többé —
-   két keretes gomb között a rés kettős vonalat rajzolt volna. */
-.confirm-modal-actions {
-  flex-wrap: nowrap;
-}
-
-.confirm-cancel,
-.confirm-ok {
-  flex: 1 1 130px;
-  min-height: var(--tap-min);
-  border: 0;
-  padding: var(--sp-4) var(--sp-7);
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  letter-spacing: var(--ls-label-tight);
-  text-transform: uppercase;
-  transition:
-    background var(--t-fast),
-    color var(--t-fast),
-    filter var(--t-fast);
-}
-
-/* A mégse a lap felületét viseli — a modál-lapét, mert azon ül. */
-.confirm-cancel {
-  background: var(--surface-panel);
-  color: var(--text-secondary);
-}
-
-.confirm-cancel:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-/* A megerősítés --c-alert marad, nem accent: ez a gomb visszafordíthatatlan
-   műveletet indít (törlés), és a két token szándékosan külön dolgot jelent. */
-.confirm-ok {
-  background: var(--c-alert);
-  color: var(--fg-100);
-}
-
-.confirm-ok:hover {
-  filter: brightness(1.1);
-}
-
-/* ==========================================================================
-   14. Toast értesítések
+   14. Rövid értesítések (toast) — az osztályt a js/shared/toast.js írja
    ========================================================================== */
 .toast-region {
   position: fixed;
-  top: var(--sp-9);
+  top: var(--sp-5);
   left: 50%;
-  transform: translateX(-50%);
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--sp-3);
-  width: min(92vw, 360px);
+  width: min(92vw, 420px);
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
-/* A toast a modálokkal egy felületet visel: panel-háttér, hajszálvonal-keret,
-   szögletes forma. A felirat mono nagybetűs — rövid, rendszer-szintű üzenet
-   („Mentve", „Nincs kapcsolat"), nem olvasnivaló szöveg.
-
-   Az osztályt a js/shared/toast.js írja className-nel, ezért ds-* osztályt nem
-   kaphat a markupból; a tipográfia itt áll explicit. */
 .toast {
-  background: var(--surface-panel);
-  border: 1px solid var(--hair);
-  color: var(--text-primary);
-  font-size: var(--fs-2xs);
-  padding: var(--sp-5) var(--sp-7);
-  box-shadow: var(--shadow-modal);
   max-width: 100%;
+  padding: var(--sp-5) var(--sp-9);
+  border: 1px solid var(--border-main);
+  border-radius: var(--r-card);
+  background: #26272c;
+  box-shadow: var(--shadow-modal);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.4;
   text-align: center;
   animation: toast-in var(--t-slow) both;
+}
+
+.toast--error {
+  border-color: var(--c-alert);
 }
 
 .toast.is-leaving {
@@ -651,37 +625,5 @@
   to {
     opacity: 0;
     transform: translateY(-8px);
-  }
-}
-
-/* ---- Toast változatok ---- */
-.toast--error {
-  border-color: var(--c-alert);
-  color: var(--c-alert);
-}
-
-/* ---- Modal finom zárás ---- */
-.modal.is-closing {
-  display: flex;
-}
-
-.modal.is-closing .modal-card {
-  animation: modal-out 0.18s ease both;
-}
-
-.modal.is-closing .modal-backdrop {
-  animation: fade-out 0.18s ease both;
-}
-
-@keyframes modal-out {
-  to {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
-}
-
-@keyframes fade-out {
-  to {
-    opacity: 0;
   }
 }

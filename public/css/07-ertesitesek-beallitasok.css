@@ -1,110 +1,118 @@
-/* Podium — 16–17b: kártya-hoverek, értesítés-panel (notif-*), beállítások (st-*). (A sorrend a css/01-alap.css tartalomjegyzékében.) */
+/* Podium — 16–17: értesítés-panel (notif-*), beállítások (st-*). (A sorrend a css/01-alap.css tartalomjegyzékében.) */
 
 /* ==========================================================================
-   16. Kártya-hoverek és értesítés-panel (notif-*)
+   16. Értesítés-panel
    ========================================================================== */
-
-/* ---- Értesítés-panel ---- */
-/* A panel a harang alá lóg le — az a fejléc JOBB szélén van, ezért jobbra
-   horgonyzunk (korábban az avatar volt a nyitógomb, és balra igazodott). */
 .notif-panel {
   position: absolute;
   top: calc(100% + var(--sp-3));
-  right: 0;
-  width: min(320px, 88vw);
-  background: var(--c-bg-raised);
-  border: 1px solid var(--fg-10);
-  border-radius: var(--r-xl);
-  box-shadow: var(--shadow-modal);
-  padding: var(--sp-6);
+  right: var(--sp-7);
   z-index: var(--z-popover);
+  width: min(360px, calc(100vw - 32px));
+  padding: var(--sp-7);
+  border: 1px solid var(--border-main);
+  border-radius: var(--r-card);
+  background: var(--surface-main);
+  box-shadow: var(--shadow-modal);
   animation: modal-in var(--t-base) both;
+}
+
+/* Asztalon a harang az oldalsáv alján van: a panel fölfelé nyílik. */
+@media (min-width: 1180px) {
+  .notif-panel {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + var(--sp-3));
+    left: var(--sp-7);
+  }
 }
 
 .notif-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-4);
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-3);
 }
 
 .notif-title {
-  font-size: var(--fs-md);
+  font-size: var(--fs-2xl);
+  font-weight: 800;
 }
 
 .notif-clear {
+  padding: 0;
+  border: 0;
   background: none;
-  border: none;
-  color: var(--fg-60);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  transition: color var(--t-fast);
+  color: var(--fg-70);
+  font-size: var(--fs-md);
 }
 
 .notif-clear:hover {
-  color: var(--fg-100);
+  color: var(--text-primary);
 }
 
 .notif-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  max-height: 260px;
+  max-height: min(50vh, 380px);
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .notif-item {
-  border-radius: var(--r-md);
-  background: var(--surface-soft);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   line-height: 1.4;
   animation: note-in 0.25s ease backwards;
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
-/* Az egész sor egy gomb: a kattintás az értesítés forrásához visz */
-.notif-link {
-  display: flex;
-  gap: var(--sp-4);
-  width: 100%;
-  padding: var(--sp-4);
-  border: none;
-  border-radius: inherit;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--t-fast);
+.notif-item + .notif-item {
+  border-top: 1px solid var(--hair-soft);
 }
 
-.notif-link:hover,
-.notif-link:focus-visible {
-  background: var(--surface-hover);
+.notif-link {
+  display: flex;
+  gap: var(--sp-5);
+  width: 100%;
+  padding: var(--sp-5) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.notif-link:hover {
+  text-decoration: underline;
 }
 
 .notif-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--c-accent);
-  margin-top: 5px;
   flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: var(--r-full);
+  background: var(--fg-100);
 }
 
 .notif-time {
   display: block;
+  margin-top: 3px;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
-  font-size: var(--fs-2xs);
-  margin-top: 2px;
+}
+
+.notif-item--muted {
+  color: var(--text-muted);
+}
+
+.notif-item--muted .notif-dot {
+  background: var(--fg-30);
 }
 
 .notif-empty {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  text-align: center;
-  padding: var(--sp-8) 0;
   margin: 0;
+  padding: var(--sp-9) 0;
+  text-align: center;
+  color: var(--text-muted);
 }
 
 @keyframes note-in {
@@ -115,20 +123,22 @@
 }
 
 /* ==========================================================================
-   17. Beállítások modal tartalma (st-*)
+   17. Beállítások ablak
    ========================================================================== */
-.settings-modal-card {
-  max-width: 460px;
+.st-section {
+  padding: var(--sp-7) 0;
+  border-top: 1px solid var(--hair-soft);
 }
 
-.st-section {
-  margin-bottom: var(--sp-8);
+.modal-head + .st-section {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .st-section-title {
-  margin: 0 0 var(--sp-4);
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
+  margin: 0 0 var(--sp-5);
+  font-size: var(--fs-xl);
+  font-weight: 800;
 }
 
 .st-profile {
@@ -138,62 +148,36 @@
 }
 
 .st-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
   width: 48px;
   height: 48px;
   border-radius: var(--r-full);
-  background: var(--c-neutral);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.st-avatar svg {
-  width: 26px;
-  height: 26px;
-  fill: var(--fg-70);
+  background: #2c2d31;
+  font-weight: 800;
 }
 
 .st-field {
+  display: grid;
   flex: 1;
+  gap: var(--sp-2);
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
 }
 
-.st-label {
-  font-size: var(--fs-xs);
+.st-label,
+.st-section-hint,
+.st-account,
+.st-account-hint,
+.st-account-warning {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
-.st-input {
-  background: none;
-  border: 1px solid var(--hair);
-  padding: var(--sp-3) var(--sp-5);
-  color: var(--text-primary);
-  font-size: var(--fs-input);
-  transition:
-    background var(--t-fast),
-    border-color var(--t-fast);
-}
-
-.st-input:focus {
-  background: var(--surface-hover);
-  border-color: var(--fg-40);
-}
-
-/* A legördülő ugyanaz a mező-forma, mint a szövegmezők. A lenyíló maga a
-   közös saját lenyíló (.ds-select, a fájl végén) — a nyíl annak a része. */
-.st-select {
-  width: 100%;
-  cursor: pointer;
-}
-
-.st-toggle-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
+.st-section-hint {
+  margin-top: var(--sp-3);
 }
 
 .st-toggle {
@@ -201,234 +185,92 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-5);
-  min-height: var(--tap-min);
-  padding: var(--sp-4) 0;
-}
-
-.st-toggle + .st-toggle {
-  border-top: 1px solid var(--hair-soft);
+  min-height: 48px;
 }
 
 .st-toggle-label {
-  font-size: var(--fs-md);
-  color: var(--text-secondary);
-  transition: color var(--t-fast);
+  font-size: var(--fs-lg);
 }
 
 .st-toggle.is-off .st-toggle-label {
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 
 .st-switch {
   position: relative;
-  width: 42px;
-  height: 24px;
   flex-shrink: 0;
+  width: 48px;
+  height: 28px;
   padding: 0;
-  border-radius: var(--r-3xl);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-input);
-  transition:
-    background var(--t-fast),
-    border-color var(--t-fast);
-}
-
-.st-switch:hover {
-  border-color: var(--fg-40);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--fg-15);
+  transition: background var(--t-fast);
 }
 
 .st-switch::before {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
-  background: var(--fg-60);
-  transition:
-    transform var(--t-fast),
-    background var(--t-fast);
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-full);
+  background: var(--fg-100);
+  transition: transform var(--t-fast);
 }
 
 .st-switch[aria-checked='true'] {
-  background: var(--fg-85);
-  border-color: var(--fg-85);
+  background: var(--c-ok);
 }
 
 .st-switch[aria-checked='true']::before {
-  transform: translateX(18px);
-  background: var(--c-ink);
+  transform: translateX(20px);
 }
 
-.st-export {
-  width: 100%;
-  background: none;
-  border: 1px solid var(--hair);
-  color: var(--fg-70);
-  border-radius: var(--r-md);
-  padding: var(--sp-4);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  transition:
-    border-color var(--t-fast),
-    color var(--t-fast);
-}
-
-.st-export:hover {
-  border-color: var(--fg-40);
-  color: var(--text-secondary);
-}
-
-/* Kikapcsolt kategória az értesítés-panelen — szürkített megjelenés */
-.notif-item--muted {
-  opacity: 0.5;
-}
-
-.notif-item--muted .notif-dot {
-  background: var(--fg-30);
-}
-
-/* ==========================================================================
-   17b. Beállítások — fiók (kijelentkezés, jelszócsere, fióktörlés), szakasz-tipp;
-   értesítés-panel desktopon
-   ========================================================================== */
-
-@media (min-width: 1180px) {
-  /* Az értesítés-panel itt FELFELÉ nyílik: a sáv a képernyő alján ül, lefelé
-     nem férne el. Balra igazítva, mert a jobb széle a tartalom fölé lógna.
-     A szelektor szándékosan `.app-chrome .notif-panel`: az erősebb
-     specificitás miatt a .notif-panel alapszabályát a fájlbeli sorrendtől
-     függetlenül felülírja (egy fordított sorrend korábban a képernyő alá
-     tolta a panelt). */
-  .app-chrome .notif-panel {
-    top: auto;
-    bottom: calc(100% + var(--sp-3));
-    right: auto;
-    left: var(--sp-5);
-  }
-}
-
-/* ---- Beállítások: a szekciók magyarázó sora ---- */
-.st-section-hint {
-  margin: var(--sp-3) 0 0;
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-}
-
-/* ---- Fiók-szakasz a beállításokban ---- */
-.st-account {
-  margin: 0 0 var(--sp-5);
-  font-size: var(--fs-md);
-  color: var(--text-muted);
-}
-
+/* ---- Fiók ---- */
+.st-export,
+.st-account-btn,
 .st-logout {
   width: 100%;
-  background: none;
-  border: 1px solid var(--c-alert);
-  border-radius: var(--r-md);
-  padding: var(--sp-5) var(--sp-9);
-  color: var(--c-alert);
-  font-size: var(--fs-md);
-  font-weight: 700;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background var(--t-fast);
 }
 
-.st-logout:hover {
-  background: rgba(224, 67, 90, 0.12);
-}
-
-/* ---- Fiók-műveletek: jelszóváltoztatás és fióktörlés ----
-   Mindkettő külön nyíló űrlap: a jelenlegi jelszó is kell hozzájuk, és a
-   törlés visszafordíthatatlan — ezért nem fér el egy sima gombban. */
-.st-account-btn {
-  width: 100%;
-  min-height: 44px;
+.st-account,
+.st-account-btn,
+.st-account-form {
   margin-bottom: var(--sp-4);
-  background: none;
-  border: 1px solid var(--fg-20);
-  border-radius: var(--r-md);
-  padding: var(--sp-4);
-  color: var(--fg-70);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  transition:
-    border-color var(--t-fast),
-    color var(--t-fast);
-}
-
-.st-account-btn:hover {
-  border-color: var(--fg-40);
-  color: var(--text-secondary);
 }
 
 .st-account-btn--danger {
-  margin-top: var(--sp-4);
-  margin-bottom: 0;
-  color: var(--text-faint);
-}
-
-.st-account-btn--danger:hover {
-  border-color: var(--c-alert);
-  color: var(--c-alert);
+  margin: var(--sp-4) 0 0;
+  color: #f0909f;
 }
 
 .st-account-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-5);
-  padding: var(--sp-5);
-  background: var(--surface-soft);
-  border-radius: var(--r-lg);
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding: var(--sp-7);
+  border-radius: var(--r-tile);
+  background: var(--surface-tile);
 }
 
-.st-account-form .st-input {
-  margin-bottom: var(--sp-2);
-}
-
-.st-account-hint,
-.st-account-warning {
-  margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
-.st-account-warning {
-  color: var(--c-alert);
+.st-account-warning,
+.st-account-error {
+  color: #f0909f;
 }
 
 .st-account-error {
-  margin: 0 0 var(--sp-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--c-alert);
-}
-
-.st-account-save {
-  min-height: 44px;
-  border: none;
-  border-radius: var(--r-md);
-  background: var(--c-paper);
-  color: var(--c-ink);
-  font-size: var(--fs-sm);
+  margin: 0;
+  font-size: var(--fs-md);
   font-weight: 700;
-  transition: background var(--t-fast);
-}
-
-.st-account-save:hover {
-  background: var(--c-paper-bright);
 }
 
 .st-account-save--danger {
   background: var(--c-alert);
-  color: var(--fg-100);
 }
 
-.st-account-save--danger:hover {
+.st-account-save--danger:hover:not(:disabled) {
   background: var(--c-alert);
   filter: brightness(1.1);
 }

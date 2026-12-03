@@ -135,7 +135,7 @@
           <div class="au-field">
             <label class="au-label" for="au-username">Felhasználónév</label>
             <input
-              class="au-input"
+              class="au-input ds-input"
               id="au-username"
               name="username"
               type="text"
@@ -151,7 +151,7 @@
           <div class="au-field" data-au-only="register" hidden>
             <label class="au-label" for="au-display-name">Megjelenített név</label>
             <input
-              class="au-input"
+              class="au-input ds-input"
               id="au-display-name"
               name="displayName"
               type="text"
@@ -167,7 +167,7 @@
                  (js/shared/password-reveal.js). -->
             <div class="au-password">
               <input
-                class="au-input"
+                class="au-input ds-input"
                 id="au-password"
                 name="password"
                 type="password"
@@ -2677,13 +2677,11 @@
         <section class="st-section" aria-labelledby="st-title-profile">
           <h4 class="st-section-title" id="st-title-profile">Profil</h4>
           <div class="st-profile">
-            <span class="st-avatar" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><use href="#icon-user" /></svg>
-            </span>
+            <span class="st-avatar" data-chrome-initials aria-hidden="true"></span>
             <div class="st-field">
               <label class="st-label" for="st-display-name">Megjelenített név</label>
               <input
-                class="st-input"
+                class="st-input ds-input"
                 id="st-display-name"
                 type="text"
                 maxlength="40"
@@ -2720,7 +2718,7 @@
           <h4 class="st-section-title" id="st-title-goal">Edzés-cél</h4>
           <div class="st-field">
             <label class="sr-only" for="st-goal">Edzés-cél</label>
-            <select class="st-input st-select" id="st-goal"></select>
+            <select class="st-input st-select ds-input" id="st-goal"></select>
           </div>
           <p class="st-section-hint">Ezt a címkét látja az edződ.</p>
         </section>
@@ -2733,7 +2731,7 @@
           <h4 class="st-section-title" id="st-title-sex">Nem</h4>
           <div class="st-field">
             <label class="sr-only" for="st-sex">Nem</label>
-            <select class="st-input st-select" id="st-sex">
+            <select class="st-input st-select ds-input" id="st-sex">
               <option value="">Nincs megadva</option>
               <option value="male">Férfi</option>
               <option value="female">Nő</option>
@@ -2750,7 +2748,7 @@
           <div class="st-field">
             <label class="sr-only" for="st-birth-year">Születési év</label>
             <input
-              class="st-input"
+              class="st-input ds-input"
               id="st-birth-year"
               type="number"
               inputmode="numeric"
@@ -2763,7 +2761,7 @@
 
         <section class="st-section" aria-labelledby="st-title-data">
           <h4 class="st-section-title" id="st-title-data">Adatok</h4>
-          <button class="st-export" type="button" data-action="export-data">
+          <button class="st-export ds-btn" type="button" data-action="export-data">
             Adatok exportálása (JSON)
           </button>
         </section>
@@ -2774,7 +2772,7 @@
 
           <!-- Jelszóváltoztatás — a jelenlegi jelszó is kell hozzá -->
           <button
-            class="st-account-btn"
+            class="st-account-btn ds-btn"
             type="button"
             data-action="toggle-password"
             aria-expanded="false"
@@ -2785,7 +2783,7 @@
           <form class="st-account-form" id="st-password-form" data-form="change-password" hidden>
             <label class="st-label" for="st-password-current">Jelenlegi jelszó</label>
             <input
-              class="st-input"
+              class="st-input ds-input"
               id="st-password-current"
               type="password"
               autocomplete="current-password"
@@ -2793,7 +2791,7 @@
             />
             <label class="st-label" for="st-password-new">Új jelszó</label>
             <input
-              class="st-input"
+              class="st-input ds-input"
               id="st-password-new"
               type="password"
               autocomplete="new-password"
@@ -2802,14 +2800,14 @@
             />
             <p class="st-account-hint">Legalább 8 karakter. A többi eszközön kijelentkeztet.</p>
             <p class="st-account-error" data-password-error role="alert" hidden></p>
-            <button class="st-account-save" type="submit">Jelszó mentése</button>
+            <button class="st-account-save ds-btn" type="submit">Jelszó mentése</button>
           </form>
 
-          <button class="st-logout" type="button" data-action="logout">Kijelentkezés</button>
+          <button class="st-logout ds-btn" type="button" data-action="logout">Kijelentkezés</button>
 
           <!-- Fióktörlés — végleges, ezért külön nyílik és jelszót kér -->
           <button
-            class="st-account-btn st-account-btn--danger"
+            class="st-account-btn st-account-btn--danger ds-btn"
             type="button"
             data-action="toggle-delete"
             aria-expanded="false"
@@ -2824,14 +2822,14 @@
             </p>
             <label class="st-label" for="st-delete-password">Jelszó a megerősítéshez</label>
             <input
-              class="st-input"
+              class="st-input ds-input"
               id="st-delete-password"
               type="password"
               autocomplete="current-password"
               required
             />
             <p class="st-account-error" data-delete-error role="alert" hidden></p>
-            <button class="st-account-save st-account-save--danger" type="submit">
+            <button class="st-account-save st-account-save--danger ds-btn" type="submit">
               Fiók végleges törlése
             </button>
           </form>
@@ -2881,7 +2879,7 @@
           <div class="cf-field cf-field--wide">
             <label class="cf-label" for="cf-name">Név</label>
             <input
-              class="cf-input"
+              class="cf-input ds-input"
               id="cf-name"
               name="name"
               type="text"
@@ -2896,13 +2894,13 @@
             <div class="cf-field">
               <label class="cf-label" for="cf-group">Kategória</label>
               <!-- Az opciókat a frontend tölti fel az étel-lista csoportjaiból -->
-              <select class="cf-input cf-select" id="cf-group" name="group">
+              <select class="cf-input cf-select ds-input" id="cf-group" name="group">
                 <option value="">— nincs megadva —</option>
               </select>
             </div>
             <div class="cf-field cf-field--narrow">
               <label class="cf-label" for="cf-unit">Egység</label>
-              <select class="cf-input cf-select" id="cf-unit" name="unit">
+              <select class="cf-input cf-select ds-input" id="cf-unit" name="unit">
                 <option value="g" selected>g</option>
                 <option value="ml">ml</option>
               </select>
@@ -2915,7 +2913,7 @@
               <div class="cf-field">
                 <label class="cf-label" for="cf-protein">Fehérje (g)</label>
                 <input
-                  class="cf-input cf-num"
+                  class="cf-input cf-num ds-input"
                   id="cf-protein"
                   name="protein"
                   type="number"
@@ -2930,7 +2928,7 @@
               <div class="cf-field">
                 <label class="cf-label" for="cf-carbs">Szénhidrát (g)</label>
                 <input
-                  class="cf-input cf-num"
+                  class="cf-input cf-num ds-input"
                   id="cf-carbs"
                   name="carbs"
                   type="number"
@@ -2945,7 +2943,7 @@
               <div class="cf-field">
                 <label class="cf-label" for="cf-fat">Zsír (g)</label>
                 <input
-                  class="cf-input cf-num"
+                  class="cf-input cf-num ds-input"
                   id="cf-fat"
                   name="fat"
                   type="number"
@@ -2965,7 +2963,7 @@
             <div class="cf-field">
               <label class="cf-label" for="cf-kcal">Kalória (kcal)</label>
               <input
-                class="cf-input cf-num cf-kcal-input"
+                class="cf-input cf-num cf-kcal-input ds-input"
                 id="cf-kcal"
                 name="kcal"
                 type="number"
@@ -2979,7 +2977,7 @@
             <div class="cf-kcal-side">
               <span class="cf-kcal-state" data-cf-kcal-state>a makrókból számolva</span>
               <button
-                class="cf-kcal-reset tap-target"
+                class="cf-kcal-reset ds-btn tap-target"
                 type="button"
                 data-cf-kcal-reset
                 hidden
@@ -2997,7 +2995,7 @@
             >
             <div class="cf-barcode">
               <input
-                class="cf-input"
+                class="cf-input ds-input"
                 id="cf-barcode"
                 name="barcode"
                 type="text"
@@ -3008,7 +3006,7 @@
                 placeholder="pl. 5998200310010"
               />
               <button
-                class="cf-scan tap-target"
+                class="cf-scan ds-btn tap-target"
                 type="button"
                 data-cf-scan
                 aria-haspopup="dialog"
@@ -3021,10 +3019,12 @@
 
           <p class="cf-error" data-cf-error role="alert" hidden></p>
 
-          <div class="cf-actions ds-grid">
-            <button class="cf-cancel" type="button" data-close-modal>Mégse</button>
-            <button class="cf-save" type="submit" data-cf-save>Mentés</button>
-            <button class="cf-save-log" type="button" data-cf-save-log>Mentés és naplózás</button>
+          <div class="cf-actions">
+            <button class="cf-cancel ds-btn" type="button" data-close-modal>Mégse</button>
+            <button class="cf-save ds-btn" type="submit" data-cf-save>Mentés</button>
+            <button class="cf-save-log ds-cta" type="button" data-cf-save-log>
+              Mentés és naplózás
+            </button>
           </div>
         </form>
       </div>
@@ -3086,7 +3086,7 @@
           <label class="cf-label" for="sc-manual-code">Vagy írd be a kódot</label>
           <div class="sc-manual-row">
             <input
-              class="cf-input"
+              class="cf-input ds-input"
               id="sc-manual-code"
               type="text"
               inputmode="numeric"
@@ -3095,7 +3095,7 @@
               autocomplete="off"
               placeholder="13 számjegy"
             />
-            <button class="sc-manual-go" type="submit">Keresés</button>
+            <button class="sc-manual-go ds-cta" type="submit">Keresés</button>
           </div>
         </form>
       </div>
@@ -3115,10 +3115,10 @@
         aria-modal="true"
         aria-labelledby="foodModalTitle"
       >
-        <div class="food-modal-head modal-head modal-head--sentence">
+        <div class="food-modal-head modal-head">
           <div class="fd-ident">
             <h3 id="foodModalTitle" data-fd-name>Étel</h3>
-            <span class="fd-tag" data-fd-tag hidden></span>
+            <span class="ds-pill" data-fd-tag hidden></span>
           </div>
           <button
             class="food-modal-close tap-target modal-close"
@@ -3169,7 +3169,7 @@
               <span class="fd-goal-value" data-fd-kcal-goal></span>
             </div>
             <div
-              class="fd-goal-track"
+              class="fd-goal-track ds-bar ds-bar--thin"
               role="progressbar"
               aria-label="Kalória-cél az adaggal együtt"
               aria-valuemin="0"
@@ -3185,7 +3185,7 @@
               <span class="fd-goal-value" data-fd-protein-goal></span>
             </div>
             <div
-              class="fd-goal-track fd-goal-track--paper"
+              class="fd-goal-track ds-bar ds-bar--thin"
               role="progressbar"
               aria-label="Fehérje-cél az adaggal együtt"
               aria-valuemin="0"
@@ -3232,7 +3232,7 @@
               <span class="fd-picker-unit" aria-hidden="true">g</span>
             </div>
             <button
-              class="fd-go tap-target"
+              class="fd-go ds-cta ds-cta--icon"
               type="button"
               data-fd-add
               aria-label="Adag hozzáadása a naplóhoz"
@@ -3258,7 +3258,7 @@
         aria-labelledby="adviceModalTitle"
         aria-describedby="adviceModalText"
       >
-        <div class="confirm-modal-head modal-head modal-head--sentence">
+        <div class="confirm-modal-head modal-head">
           <h3 id="adviceModalTitle">A mai készenléted alapján</h3>
           <button
             class="confirm-modal-close tap-target modal-close"
@@ -3272,9 +3272,9 @@
         <p class="confirm-modal-text" id="adviceModalText"></p>
         <ul class="ad-list" data-advice-list></ul>
         <p class="ad-note">A terved nem változik, csak a mai napló.</p>
-        <div class="confirm-modal-actions ds-grid">
-          <button class="confirm-cancel" type="button" data-advice-decline>Most nem</button>
-          <button class="confirm-ok" type="button" data-advice-accept>Elfogadom</button>
+        <div class="confirm-modal-actions">
+          <button class="confirm-cancel ds-btn" type="button" data-advice-decline>Most nem</button>
+          <button class="confirm-ok ds-cta" type="button" data-advice-accept>Elfogadom</button>
         </div>
       </div>
     </div>
@@ -3294,7 +3294,7 @@
         aria-labelledby="confirmModalTitle"
         aria-describedby="confirmModalText"
       >
-        <div class="confirm-modal-head modal-head modal-head--sentence">
+        <div class="confirm-modal-head modal-head">
           <h3 id="confirmModalTitle">Biztosan folytatod?</h3>
           <button
             class="confirm-modal-close tap-target modal-close"
@@ -3306,8 +3306,8 @@
           </button>
         </div>
         <p class="confirm-modal-text" id="confirmModalText"></p>
-        <div class="confirm-modal-actions ds-grid">
-          <button class="confirm-cancel" type="button" data-confirm-cancel>Mégse</button>
+        <div class="confirm-modal-actions">
+          <button class="confirm-cancel ds-btn" type="button" data-confirm-cancel>Mégse</button>
           <button class="confirm-ok" type="button" data-confirm-ok>Folytatás</button>
         </div>
       </div>
