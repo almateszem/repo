@@ -8,6 +8,7 @@ import { prefs } from '../shared/prefs.js';
 import { paintChromeName } from '../shared/chrome-identity.js';
 import { showToast } from '../shared/toast.js';
 import { createModalController } from '../shared/modals.js';
+import { getPhoneNav, setPhoneNav } from '../app/phone-nav.js';
 
 /** Beállítások modal: profilnév, értesítés-kapcsolók, edzés-cél, adat-export.
     A név és az értesítés-kapcsolók a prefs-be (localStorage) mentődnek; az
@@ -61,6 +62,21 @@ async function setupSettingsModal({ onNotifCatsChange, confirmAction } = {}) {
     syncToggles();
     onNotifCatsChange?.();
   });
+
+  // Telefonos navigáció: navsáv vagy navkarika, azonnal vált
+  const phoneNavButtons = $$('[data-phone-nav-mode]', modal);
+  const syncPhoneNav = () => {
+    phoneNavButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.phoneNavMode === getPhoneNav()));
+    });
+  };
+  phoneNavButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      setPhoneNav(button.dataset.phoneNavMode);
+      syncPhoneNav();
+    });
+  });
+  syncPhoneNav();
 
   /* Edzés-cél: a lista a szerverről jön (data.js → goals), hogy a címke és a
      felirat egy helyen éljen. Az üres érték a „nincs megadva" — ilyenkor az

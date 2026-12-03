@@ -7,6 +7,7 @@ import { hooks } from '../shared/page-hooks.js';
 import { prefs } from '../shared/prefs.js';
 import { showToast } from '../shared/toast.js';
 import { setupNavRing } from './navring.js';
+import { applyPhoneNav } from './phone-nav.js';
 import { dirToPage, navigate, onPageShow, setOnboardingLock, setupRouter } from './router.js';
 import {
   renderCharts,
@@ -63,6 +64,8 @@ async function init() {
         console.error('Betöltési hiba:', err);
         return null;
       });
+
+  applyPhoneNav();
 
   // A natív <select>-ek saját lenyílót kapnak (a natív opciólista a sötét
   // témában olvashatatlan). A select a helyén marad, így a setupok változatlanul
