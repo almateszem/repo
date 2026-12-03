@@ -217,9 +217,9 @@ function applySetType(row, type) {
 }
 
 /** A típusválasztó lenyíló feltöltése. A három opció fix, ezért a sorral
-    együtt, egyszer épül fel. */
+    együtt, egyszer épül fel; a sablonban álló „Szett törlése” alattuk marad. */
 function buildSetTypeMenu(row) {
-  $('.wk-set-type-menu', row).replaceChildren(
+  $('.wk-set-type-menu', row).prepend(
     ...SET_TYPES.map(([value, label]) => {
       const option = document.createElement('button');
       option.type = 'button';
@@ -397,8 +397,7 @@ function renderExercise(
   videoBtn.setAttribute('aria-label', `Technika videó — ${exercise.name}`);
 
   const removeBtn = $('.wk-exercise-remove', card);
-  removeBtn.hidden = !removable;
-  removeBtn.title = 'Gyakorlat eltávolítása';
+  $('.ds-more', card).hidden = !removable;
   removeBtn.setAttribute('aria-label', `${exercise.name} eltávolítása az edzésből`);
 
   const setList = $('.wk-set-list', card);

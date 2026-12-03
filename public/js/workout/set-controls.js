@@ -113,7 +113,7 @@ function handleAddSetClick(event, defaultSet, onChange) {
   return true;
 }
 
-/** Szett törlése (✕) delegált kezelése. Az utolsó szettet nem engedi
+/** Szett törlése (a szettszám lenyílójából) delegált kezelése. Az utolsó szettet nem engedi
     törölni: gyakorlatot a gyakorlat-választóból lehet kivenni. */
 function handleRemoveSetClick(event, onChange) {
   const removeBtn = event.target.closest('.wk-set-remove');
@@ -121,10 +121,7 @@ function handleRemoveSetClick(event, onChange) {
   const row = removeBtn.closest('.wk-set-row');
   const setList = row.parentElement;
   if (setList.children.length <= 1) {
-    showToast(
-      'Az utolsó szett nem törölhető — a gyakorlatot a fejlécében lévő ✕-szel veheted ki',
-      'error',
-    );
+    showToast('Az utolsó szett nem törölhető — a gyakorlatot a „⋯” menüjében veheted ki', 'error');
     return true;
   }
   const wasFirst = row === setList.firstElementChild;
@@ -187,7 +184,8 @@ function enableSetTypeSelect(list, onChange) {
   bindPopupMenu(list, {
     trigger: '.wk-set-num',
     menu: '.wk-set-type-menu',
-    option: '.wk-set-type-option',
+    // A törlés is zárja a menüt; magát a törlést a handleRemoveSetClick végzi
+    option: '.wk-set-type-option, .wk-set-remove',
     onOpen: (trigger, menu) => {
       const row = trigger.closest('.wk-set-row');
       // A drop set az ELŐZŐ szettről csökkent le: az első sorban nincs mihez,
@@ -204,7 +202,7 @@ function enableSetTypeSelect(list, onChange) {
     },
     onChoose: (option) => {
       const row = option.closest('.wk-set-row');
-      if (row.dataset.setType === option.dataset.type) return;
+      if (!option.dataset.type || row.dataset.setType === option.dataset.type) return;
       applySetType(row, option.dataset.type);
       renumberSets(row.parentElement); // a gomb aria-label-je a típust is mondja
       onChange();

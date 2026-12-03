@@ -215,7 +215,9 @@ async function setupWeeklyCompare() {
     if (!data) return;
     chart.dataset.chart = period;
     chart.setAttribute('aria-label', data.ariaLabel);
-    renderChart(chart, data);
+    // Hétfő az első oszlop; a mai csak az e heti nézetben emelkedik ki
+    const today = (new Date().getDay() + 6) % 7;
+    renderChart(chart, period === 'volumeThisWeek' ? { ...data, accentIndex: today } : data);
     if (animate) animateNumber(totalEl, data.total, { duration: 600 });
     else totalEl.textContent = formatNumber(data.total);
     noteEl.textContent = data.note;

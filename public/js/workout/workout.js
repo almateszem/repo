@@ -5,6 +5,7 @@ import { onDayChange } from '../shared/day.js';
 import { $, $$ } from '../shared/dom.js';
 import { hooks } from '../shared/page-hooks.js';
 import { prefs } from '../shared/prefs.js';
+import { bindMoreMenus } from '../shared/popup-menu.js';
 import { showToast } from '../shared/toast.js';
 import { baseLoadFor, refreshWeightConventions } from '../shared/weight-conventions.js';
 import { navigate } from '../app/router.js';
@@ -146,6 +147,7 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
   // ezért az csak a gomb feliratát szinkronizálja.
   enableIntensitySelect(list, autosave);
   enableExtraMenu(list);
+  bindMoreMenus(list);
 
   /* ---- PR-jelzők ---- */
   const prIndicators = createPrIndicators({

@@ -168,3 +168,13 @@ export function bindPopupMenu(root, { trigger, menu, option, onOpen, onChoose, a
     onChoose?.(chosen);
   });
 }
+
+/** A közös „⋯” menük (.ds-more) bekötése a gyökér alatt. Csak nyit és zár: a
+    benne lévő gombok műveletét az oldal saját kezelője végzi. */
+export function bindMoreMenus(root) {
+  bindPopupMenu(root, {
+    trigger: '.ds-more-btn',
+    menu: '.ds-more-menu',
+    option: '.ds-more-item',
+  });
+}

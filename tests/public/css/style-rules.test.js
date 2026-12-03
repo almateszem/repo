@@ -16,6 +16,7 @@ test('nincs régi 1024/1025px-es töréspont', () => {
 test('fő gombok oldalanként', () => {
   const expected = {
     dashboard: 1,
+    workout: 1,
   };
   const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));

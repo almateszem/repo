@@ -81,6 +81,10 @@ class FakeElement {
 
   insertAdjacentHTML() {}
 
+  prepend(...nodes) {
+    this.children.unshift(...nodes);
+  }
+
   replaceChildren(...children) {
     this.children = children;
   }

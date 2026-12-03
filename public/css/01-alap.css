@@ -838,6 +838,57 @@ input.wk-chip:focus-visible {
   font-weight: 600;
 }
 
+/* „⋯” menü: a ritkább műveletek (popup-menu.js → bindMoreMenus). */
+.ds-more {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ds-more-btn {
+  --tap: 40px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-btn);
+  color: var(--fg-85);
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+
+.ds-more-btn:is(:hover, [aria-expanded='true']) {
+  background: var(--surface-active);
+}
+
+.ds-more-menu {
+  top: calc(100% + var(--sp-2));
+  right: 0;
+}
+
+.ds-more-item {
+  min-height: var(--tap-min);
+  padding: 0 var(--sp-6);
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ds-more-item:hover {
+  background: var(--fg-10);
+}
+
+.ds-more-item--danger {
+  color: #f0788a;
+}
+
 /* Űrlapmező (ds-input). */
 .ds-input {
   width: 100%;
@@ -1081,8 +1132,7 @@ input.wk-chip:focus-visible {
    12px-re van egymástól: 2×5px kilógás fér el (lásd .wk-exercise-head gap). */
 .wk-pr-toggle,
 .wk-video-btn,
-.wk-order-trigger,
-.wk-exercise-remove {
+.wk-order-trigger {
   --tap: 40px;
 }
 
