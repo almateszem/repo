@@ -529,219 +529,179 @@
            nem a szekciók közti .ds-section.
            ================================================================ -->
         <section
-          class="app-page pf-page pg-two"
+          class="app-page pf-page pg-grid"
           data-page="profile"
           aria-labelledby="title-profile"
           hidden
         >
           <h2 class="sr-only" id="title-profile">Profil</h2>
 
-          <div class="pg-col pg-col--main">
-            <header class="pf-head">
-              <span class="pf-avatar" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><use href="#icon-user" /></svg>
-              </span>
-              <div class="pf-ident">
-                <span class="pf-name" data-pf-name></span>
-                <span class="pf-username" data-pf-username></span>
-                <span class="pf-joined" data-pf-joined></span>
-              </div>
-            </header>
+          <header class="pf-head pg-full">
+            <span class="pf-avatar" data-chrome-initials aria-hidden="true"></span>
+            <div class="pf-ident">
+              <span class="pf-name" data-pf-name></span>
+              <span data-pf-username></span>
+              <span data-pf-joined></span>
+            </div>
+          </header>
 
-            <!-- A négy összesítő. A számokat a frontend írja be; a 0 nem
-             placeholder, hanem érvényes érték (új fióknál ez a helyes). -->
-            <section class="pf-section" aria-labelledby="pf-title-stats">
-              <h3 class="pf-section-title" id="pf-title-stats">Összesítés</h3>
-              <div class="pf-section-body">
-                <ul class="pf-stat-grid">
-                  <li class="pf-stat">
-                    <span class="pf-stat-label">Naplózott edzés</span>
-                    <span class="pf-stat-value ds-display" data-pf-stat="workouts">0</span>
-                  </li>
-                  <li class="pf-stat">
-                    <span class="pf-stat-label">Napos sorozat</span>
-                    <span class="pf-stat-value ds-display" data-pf-stat="streak">0</span>
-                  </li>
-                  <li class="pf-stat">
-                    <span class="pf-stat-label">Gyakorlat rekorddal</span>
-                    <span class="pf-stat-value ds-display" data-pf-stat="prs">0</span>
-                  </li>
-                  <li class="pf-stat">
-                    <span class="pf-stat-label">Teljesített munkasorozat</span>
-                    <span class="pf-stat-value ds-display" data-pf-stat="workSets">0</span>
-                  </li>
-                </ul>
-              </div>
-            </section>
+          <!-- A 0 nem placeholder, hanem érvényes érték (új fióknál ez a helyes). -->
+          <h3 class="sr-only" id="pf-title-stats">Összesítés</h3>
+          <ul class="pf-stat-grid pg-full" aria-labelledby="pf-title-stats">
+            <li class="pf-stat ds-card">
+              <span class="db-label">Naplózott edzés</span>
+              <span class="pf-stat-value" data-pf-stat="workouts">0</span>
+            </li>
+            <li class="pf-stat ds-card">
+              <span class="db-label">Napos sorozat</span>
+              <span class="pf-stat-value" data-pf-stat="streak">0</span>
+            </li>
+            <li class="pf-stat ds-card">
+              <span class="db-label">Gyakorlat rekorddal</span>
+              <span class="pf-stat-value" data-pf-stat="prs">0</span>
+            </li>
+            <li class="pf-stat ds-card">
+              <span class="db-label">Teljesített munkasorozat</span>
+              <span class="pf-stat-value" data-pf-stat="workSets">0</span>
+            </li>
+          </ul>
 
-            <!-- Cellák, amiknek nincs mindig értelmes értékük (nulla edzés,
-             egyetlen testsúly-mérés) — a frontend egyenként rejti el őket. A
-             rács a megmaradt cellákat magától zárja össze. -->
-            <section class="pf-section" aria-labelledby="pf-title-facts">
-              <h3 class="pf-section-title" id="pf-title-facts">Részletek</h3>
-              <div class="pf-section-body">
-                <dl class="pf-stat-grid pf-fact-list">
-                  <div class="pf-stat pf-fact" data-pf-fact="firstWorkout" hidden>
-                    <dt class="pf-stat-label">Első edzés</dt>
-                    <dd
-                      class="pf-stat-value pf-stat-value--fact ds-display"
-                      data-pf-value="firstWorkout"
-                    ></dd>
-                  </div>
-                  <div class="pf-stat pf-fact" data-pf-fact="lastWorkout" hidden>
-                    <dt class="pf-stat-label">Legutóbbi edzés</dt>
-                    <dd
-                      class="pf-stat-value pf-stat-value--fact ds-display"
-                      data-pf-value="lastWorkout"
-                    ></dd>
-                  </div>
-                  <div class="pf-stat pf-fact" data-pf-fact="weight" hidden>
-                    <dt class="pf-stat-label">Testsúly</dt>
-                    <dd
-                      class="pf-stat-value pf-stat-value--fact ds-display"
-                      data-pf-value="weight"
-                    ></dd>
-                  </div>
-                  <div class="pf-stat pf-fact" data-pf-fact="weightDelta" hidden>
-                    <dt class="pf-stat-label">Változás az első mérés óta</dt>
-                    <dd
-                      class="pf-stat-value pf-stat-value--fact ds-display"
-                      data-pf-value="weightDelta"
-                    ></dd>
-                  </div>
-                </dl>
-                <p class="pf-empty" data-pf-empty hidden>Még nincs naplózott edzésed.</p>
+          <!-- Az értelmes érték nélküli sorokat a frontend egyenként rejti. -->
+          <section class="ds-card" aria-labelledby="pf-title-facts">
+            <h3 class="db-label" id="pf-title-facts">Részletek</h3>
+            <dl class="pf-fact-list">
+              <div class="pf-fact" data-pf-fact="firstWorkout" hidden>
+                <dt>Első edzés</dt>
+                <dd data-pf-value="firstWorkout"></dd>
               </div>
-            </section>
-          </div>
+              <div class="pf-fact" data-pf-fact="lastWorkout" hidden>
+                <dt>Legutóbbi edzés</dt>
+                <dd data-pf-value="lastWorkout"></dd>
+              </div>
+              <div class="pf-fact" data-pf-fact="weight" hidden>
+                <dt>Testsúly</dt>
+                <dd data-pf-value="weight"></dd>
+              </div>
+              <div class="pf-fact" data-pf-fact="weightDelta" hidden>
+                <dt>Változás az első mérés óta</dt>
+                <dd data-pf-value="weightDelta"></dd>
+              </div>
+            </dl>
+            <p class="pf-empty" data-pf-empty hidden>Még nincs naplózott edzésed.</p>
+          </section>
 
-          <div class="pg-col pg-col--side">
-            <!-- Rekordok. A rácsot a felhasználó maga állítja össze: a „+" a közös
-             gyakorlat-választóra visz (ugyanarra, ahonnan az edzésnapló és a
-             terv-építő is válogat), és amit ott kipipál, az itt jelenik meg
-             kártyaként. A pipa két irányba működik — újabb kattintás leveszi.
-             A rács tartalmát a frontend építi (profile.js → renderRecords). -->
-            <section class="pf-section" aria-labelledby="pf-title-records">
-              <h3 class="pf-section-title" id="pf-title-records">Rekordok</h3>
-              <div class="pf-section-body">
-                <p class="pf-records-lead">
-                  Az érem a hozzád hasonló nemű, testsúlyú és korú edzőkhöz mér.
-                </p>
-                <!-- Egy kitöltetlen beállítás (nem, testsúly) MINDEN érmet
+          <!-- A rácsot a felhasználó állítja össze: a „+” a közös gyakorlat-
+             választóra visz (profile.js → renderRecords). -->
+          <section class="pf-records ds-card" aria-labelledby="pf-title-records">
+            <h3 class="db-label" id="pf-title-records">Rekordok</h3>
+            <p class="pf-records-lead">
+              Az érem a hozzád hasonló nemű, testsúlyú és korú edzőkhöz mér.
+            </p>
+            <!-- Egy kitöltetlen beállítás (nem, testsúly) MINDEN érmet
                  elnémít. Kártya-felirattal ezt nem lehet elég hangosan
                  elmondani, mert ugyanaz a hiány áll mindegyik kártyán —
                  ezért itt is szólunk, és a gomb oda visz, ahol pótolható. -->
-                <p class="pf-records-notice" data-pf-records-notice hidden>
-                  <span data-pf-notice-text></span>
-                  <button
-                    class="pf-records-notice-action"
-                    type="button"
-                    data-action="settings"
-                    data-pf-notice-action
-                  >
-                    Beállítások
-                  </button>
-                </p>
+            <p class="pf-records-notice" data-pf-records-notice hidden>
+              <span data-pf-notice-text></span>
+              <button class="ds-btn" type="button" data-action="settings" data-pf-notice-action>
+                Beállítások
+              </button>
+            </p>
 
-                <!-- A fokozatok sorrendje (server/data/strength-standards.js →
+            <!-- A fokozatok sorrendje (server/data/strength-standards.js →
                  TIERS). A kártyán nincs hely kiírni, hogy a cián az arany
                  FÖLÖTT van — itt viszont egyszer elfér. -->
-                <ul class="pf-tier-legend">
-                  <li>
-                    <span class="pf-tier-dot pf-medal--bronze" aria-hidden="true"></span>
-                    <span class="pf-tier-name">Kezdő · Újonc</span>
-                  </li>
-                  <li>
-                    <span class="pf-tier-dot pf-medal--silver" aria-hidden="true"></span>
-                    <span class="pf-tier-name">Középhaladó</span>
-                  </li>
-                  <li>
-                    <span class="pf-tier-dot pf-medal--gold" aria-hidden="true"></span>
-                    <span class="pf-tier-name">Haladó</span>
-                  </li>
-                  <li>
-                    <span class="pf-tier-dot pf-medal--diamond" aria-hidden="true"></span>
-                    <span class="pf-tier-name">Elit</span>
-                  </li>
-                </ul>
-                <!-- A gépek áttétele gyártónként más: ott a szint tájékoztató.
+            <ul class="pf-tier-legend">
+              <li>
+                <span class="pf-tier-dot pf-medal--bronze" aria-hidden="true"></span>
+                <span>Kezdő · Újonc</span>
+              </li>
+              <li>
+                <span class="pf-tier-dot pf-medal--silver" aria-hidden="true"></span>
+                <span>Középhaladó</span>
+              </li>
+              <li>
+                <span class="pf-tier-dot pf-medal--gold" aria-hidden="true"></span>
+                <span>Haladó</span>
+              </li>
+              <li>
+                <span class="pf-tier-dot pf-medal--diamond" aria-hidden="true"></span>
+                <span>Elit</span>
+              </li>
+            </ul>
+            <!-- A gépek áttétele gyártónként más: ott a szint tájékoztató.
                  A kártyán a „≈" jelöli, és ez az egyetlen hely, ahol ki van
                  mondva, mit jelent. -->
-                <p class="pf-tier-note">≈ gépi és kábeles gyakorlat — a szint tájékoztató</p>
-                <ul class="pf-record-grid" data-pf-record-grid></ul>
+            <p class="pf-tier-note">≈ gépi és kábeles gyakorlat — a szint tájékoztató</p>
+            <ul class="pf-record-grid" data-pf-record-grid></ul>
+          </section>
+
+          <!-- A bemondott érték nem mérés: a naplózott csúcsot nem írja felül. -->
+          <section class="ds-card" aria-labelledby="pf-title-assess">
+            <h3 class="db-label" id="pf-title-assess">Erőfelmérés</h3>
+            <p class="pf-assess-lead">Mit tudsz egy-két gyakorlatban?</p>
+
+            <ul class="pf-assess-list" data-pf-assess-list></ul>
+            <p class="pf-assess-empty" data-pf-assess-empty hidden>Még nincs felmérésed.</p>
+
+            <form class="pf-assess-form" data-form="strength-assessment">
+              <div class="pf-assess-field pf-assess-field--wide">
+                <label for="pf-assess-exercise">Gyakorlat</label>
+                <input
+                  class="ds-input"
+                  id="pf-assess-exercise"
+                  list="pf-assess-options"
+                  type="text"
+                  placeholder="pl. Fekvenyomás"
+                  autocomplete="off"
+                  required
+                />
+                <datalist id="pf-assess-options"></datalist>
               </div>
-            </section>
-
-            <!-- Erőfelmérés. A friss fiók enélkül hetekig nem kap
-             gyakorlat-ajánlást: a naplózott út három alkalmat kér. A bemondott
-             érték NEM mérés — a felület ezt ki is mondja, és a naplózott
-             csúcsot nem írja felül. -->
-            <section class="pf-section" aria-labelledby="pf-title-assess">
-              <h3 class="pf-section-title" id="pf-title-assess">Erőfelmérés</h3>
-              <div class="pf-section-body pf-assess-body">
-                <p class="pf-assess-lead">Mit tudsz egy-két gyakorlatban?</p>
-
-                <ul class="pf-assess-list" data-pf-assess-list></ul>
-                <p class="pf-assess-empty" data-pf-assess-empty hidden>Még nincs felmérésed.</p>
-
-                <form class="pf-assess-form" data-form="strength-assessment">
-                  <div class="pf-assess-field pf-assess-field--wide">
-                    <label for="pf-assess-exercise">Gyakorlat</label>
-                    <input
-                      class="ds-input"
-                      id="pf-assess-exercise"
-                      list="pf-assess-options"
-                      type="text"
-                      placeholder="pl. Fekvenyomás"
-                      autocomplete="off"
-                      required
-                    />
-                    <datalist id="pf-assess-options"></datalist>
-                  </div>
-                  <div class="pf-assess-field">
-                    <label for="pf-assess-weight">Súly (kg)</label>
-                    <input
-                      class="ds-input"
-                      id="pf-assess-weight"
-                      type="number"
-                      inputmode="decimal"
-                      min="2.5"
-                      max="500"
-                      step="2.5"
-                      required
-                      autocomplete="off"
-                    />
-                  </div>
-                  <div class="pf-assess-field">
-                    <label for="pf-assess-reps">Ismétlés</label>
-                    <input
-                      class="ds-input"
-                      id="pf-assess-reps"
-                      type="number"
-                      inputmode="numeric"
-                      min="1"
-                      max="12"
-                      step="1"
-                      required
-                      autocomplete="off"
-                    />
-                  </div>
-                  <button class="pf-assess-save" type="submit">Hozzáadom</button>
-                </form>
-
-                <p class="pf-assess-note">
-                  A bemondott szám csak kiindulás — a naplózott edzés felülírja.
-                </p>
+              <div class="pf-assess-field">
+                <label for="pf-assess-weight">Súly (kg)</label>
+                <input
+                  class="ds-input"
+                  id="pf-assess-weight"
+                  type="number"
+                  inputmode="decimal"
+                  min="2.5"
+                  max="500"
+                  step="2.5"
+                  required
+                  autocomplete="off"
+                />
               </div>
-            </section>
+              <div class="pf-assess-field">
+                <label for="pf-assess-reps">Ismétlés</label>
+                <input
+                  class="ds-input"
+                  id="pf-assess-reps"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="12"
+                  step="1"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+              <button class="pf-assess-save ds-btn" type="submit">Hozzáadom</button>
+            </form>
 
-            <div class="pf-actions">
-              <a class="pf-action" href="#coach">Edző</a>
-              <button class="pf-action" type="button" data-action="settings">Beállítások</button>
-              <button class="pf-action pf-action--danger" type="button" data-action="logout">
-                Kijelentkezés
-              </button>
-            </div>
+            <p class="pf-assess-note">
+              A bemondott szám csak kiindulás — a naplózott edzés felülírja.
+            </p>
+          </section>
+
+          <div class="pf-actions pg-full">
+            <a class="pf-action ds-btn" href="#coach">Edző</a>
+            <button class="pf-action ds-btn" type="button" data-action="settings">
+              Beállítások
+            </button>
+            <button class="pf-action pf-action--danger ds-btn" type="button" data-action="logout">
+              Kijelentkezés
+            </button>
           </div>
         </section>
 

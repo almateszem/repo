@@ -21,6 +21,7 @@ test('fő gombok oldalanként', () => {
     recovery: 0,
     plans: 1,
     coach: 2,
+    profile: 0,
   };
   const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));

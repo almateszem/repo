@@ -465,14 +465,6 @@ input:focus:not(:focus-visible) {
 
 /* Szekciócímek: ugyanaz a nyelv, valamivel szűkebb ritkítással, mert
    hosszabbak — a „TESTÖSSZETÉTEL" .16em-mel már kifutna a keskeny kártyából. */
-.pf-section-title,
-/* A profil rács-címkéi és a rekord-kártyák gyakorlatnevei ugyanezt a receptet
-   kérik, nem a fenti .db-label-csoportét: rövid, erősen ritkított feliratok
-   helyett itt több szóból álló, tördelhető címkék állnak — azoknak a szűkebb
-   .16em helyett a .12em ritkítás olvashatóbb. */
-.pf-stat-label,
-.pf-record-label,
-.pf-tier-name,
 .st-section-title,
 .co-modal-section-title,
 .fd-section-label,
