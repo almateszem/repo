@@ -7,9 +7,7 @@ import test from 'node:test';
 
 import { MUSCLE_KEYS } from '../../../../server/muscles.js';
 import {
-  MAP_CANVAS,
-  MAP_RINGS,
-  MOBILE_COLUMNS,
+  MAP_COLUMNS,
   RC_SPARE_BELOW,
   DETAILS_ON_RECOVERY,
   componentSummary,
@@ -130,37 +128,9 @@ test('null bemenet: a tiszta függvények nem dobnak, üres / adathiány eredmé
   assert.deepEqual(ringState(undefined), none);
 });
 
-test('a térkép mind a 12 izomcsoportnak ad gyűrűt, a vásznon belül', () => {
-  const keys = [...MAP_RINGS.front, ...MAP_RINGS.back].map((ring) => ring.key);
-  assert.deepEqual([...keys].sort(), [...MUSCLE_KEYS].sort());
-  for (const ring of [...MAP_RINGS.front, ...MAP_RINGS.back]) {
-    for (const [x, y] of [
-      [ring.x, ring.y],
-      [ring.line[0], ring.line[1]],
-      [ring.line[2], ring.line[3]],
-    ]) {
-      assert.ok(x >= 0 && x <= MAP_CANVAS.width, `${ring.key}: x kilóg`);
-      assert.ok(y >= 0 && y <= MAP_CANVAS.height, `${ring.key}: y kilóg`);
-    }
-  }
-});
-
-test('a spec kiosztása: elöl 5, hátul 7 csoport', () => {
-  assert.deepEqual(
-    MAP_RINGS.front.map((ring) => ring.key),
-    ['shoulders', 'chest', 'biceps', 'core', 'quads'],
-  );
-  assert.deepEqual(
-    MAP_RINGS.back.map((ring) => ring.key),
-    ['traps', 'back', 'triceps', 'lowerBack', 'glutes', 'hamstrings', 'calves'],
-  );
-});
-
-test('a mobil oszlopok nézetenként ugyanazt a készletet adják, mint a térkép', () => {
-  for (const view of ['front', 'back']) {
-    const columns = [...MOBILE_COLUMNS[view].left, ...MOBILE_COLUMNS[view].right];
-    assert.deepEqual([...columns].sort(), MAP_RINGS[view].map((ring) => ring.key).sort());
-  }
+test('a térkép két nézete együtt mind a 12 izomcsoportnak ad gyűrűt', () => {
+  const keys = Object.values(MAP_COLUMNS).flatMap(({ left, right }) => [...left, ...right]);
+  assert.deepEqual(keys.sort(), [...MUSCLE_KEYS].sort());
 });
 
 test('unusualNote: a szokatlan terhelést kapott ismert csoportok, okonként', () => {

@@ -1,22 +1,14 @@
 /* Podium — 29: testtérkép (bm-*). (A sorrend a css/01-alap.css tartalomjegyzékében.) */
 
 /* ==========================================================================
-   29. Testtérkép (bm-*)
-   ==========================================================================
-   Vonalrajz-sziluett, a lap többi hajszálvonalával azonos súlyú. Az
-   izomcsoportok kitöltetlenek, kijelölve accent-kitöltést és a régió
-   súlypontjában egy számot kapnak.
-
-   A régiók KISEBBEK a 44px-es érintési minimumnál — ez elfogadott kivétel:
-   anatómiai arányok miatt nem nőhetnek, tágító pszeudoelemmel pedig
-   átfednék a szomszédaikat. A térkép alatti .bm-chip EGYENÉRTÉKŰ út, nem
-   kijelző: ott minden érték 44px-es célterületen, billentyűzetről is.
+   29. Testtérkép (bm-*) — a check-in és a Regeneráció közös emberkéje
+   --------------------------------------------------------------------------
+   A régiók az anatómiai arányok miatt KISEBBEK a 44px-es célterületnél; a
+   térkép alatti .bm-chip sor ezért egyenértékű út, billentyűzetről is.
    ========================================================================== */
-
 .bm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-11);
+  display: grid;
+  gap: var(--sp-7);
 }
 
 .bm-stage {
@@ -33,15 +25,15 @@
 .bm-silhouette,
 .bm-silhouette-head {
   fill: none;
-  stroke: var(--hair);
+  stroke: var(--fg-20);
   stroke-width: 1.25;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .bm-region {
-  fill: transparent;
-  stroke: var(--border-strong);
+  fill: rgba(255, 255, 255, 0.03);
+  stroke: var(--fg-15);
   stroke-width: 1;
   cursor: ns-resize;
   /* Enélkül a függőleges húzás görgetne, nem értéket állítana. */
@@ -56,22 +48,18 @@
 }
 
 .bm-region[aria-pressed='true'] {
-  fill: var(--c-accent-dim);
-  stroke: var(--c-accent-line);
+  fill: var(--fg-25);
+  stroke: var(--fg-60);
 }
 
-/* A régió fókuszjelzése SZÁNDÉKOSAN stroke, nem outline: SVG gyerekelemen az
-   outline renderelése böngészőnként eltér (a Safari történetileg semmit nem
-   rajzol), márpedig a billentyűzetes út épp ezen a fókuszálható régión áll
-   vagy bukik. */
+/* SVG-elemen az outline nem megbízható (Safari), ezért stroke a fókuszjel. */
 .bm-region:focus-visible {
   outline: none;
-  stroke: var(--c-accent-line);
+  stroke: var(--fg-100);
   stroke-width: 2;
 }
 
 .bm-labels {
-  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 800;
   fill: var(--text-primary);
@@ -80,9 +68,9 @@
 
 .bm-row {
   display: flex;
-  align-items: center;
-  gap: var(--sp-5);
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-5);
   padding: var(--sp-5) 0;
   border-top: 1px solid var(--hair-soft);
 }
@@ -90,53 +78,40 @@
 .bm-row-name {
   flex: 1;
   min-width: 96px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
+  font-size: var(--fs-base);
   font-weight: 700;
-  letter-spacing: var(--ls-label-tight);
-  text-transform: uppercase;
-  color: var(--text-secondary);
 }
 
 .bm-chips {
   display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
-  gap: 1px;
-  background: var(--hair);
+  gap: var(--sp-1);
 }
 
 .bm-chip {
   flex: 1 0 var(--tap-min);
-  min-width: var(--tap-min);
   min-height: var(--tap-min);
+  padding: 0;
   border: 0;
-  background: var(--c-bg);
+  border-radius: var(--r-pill);
+  background: var(--surface-btn);
   color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-md);
+  font-size: var(--fs-base);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background var(--t-fast),
-    color var(--t-fast);
 }
 
 .bm-chip:hover {
-  background: var(--surface-hover);
+  background: var(--surface-active);
 }
 
 .bm-chip[aria-pressed='true'] {
-  background: var(--c-accent);
-  color: var(--on-accent);
+  background: var(--fg-100);
+  color: var(--c-bg);
 }
 
 .bm-row-warn {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  letter-spacing: var(--ls-label-tight);
-  text-transform: uppercase;
+  font-size: var(--fs-md);
+  font-weight: 600;
   color: var(--c-alert);
 }

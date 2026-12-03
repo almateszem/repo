@@ -423,10 +423,13 @@ input:focus:not(:focus-visible) {
   outline: none;
 }
 
-/* A szűk mezőknél a keret befelé rajzolódik, hogy ne vágja el a szomszédját */
-.wk-num-input:focus-visible,
-input.wk-chip:focus-visible {
-  outline-offset: -2px;
+/* A léptetős mezőnél a fókuszkeret a teljes pirulát fogja körbe. */
+.wk-num .wk-num-input:focus-visible {
+  outline: none;
+}
+
+.wk-num:has(.wk-num-input:focus-visible) {
+  outline: 2px solid var(--fg-60);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -451,10 +454,6 @@ input.wk-chip:focus-visible {
    A check-in varázsló (.ci-*) is kimarad — az az űrlap változatlan marad. */
 
 .db-label,
-.rc-unit,
-.rc-body-row-label,
-.rc-scale-label,
-.rc-lift-delta-label,
 .fd-macro-label,
 .fd-macro-unit,
 .fd-goal-label {

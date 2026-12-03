@@ -8,7 +8,7 @@ import { hooks } from '../shared/page-hooks.js';
 import { showToast } from '../shared/toast.js';
 import { onPageShow } from '../app/router.js';
 import { renderDashboard } from '../dashboard/dashboard.js';
-import { MOOD_SCALE, renderMuscleMapView, renderRecovery } from './recovery-view.js';
+import { MOOD_SCALE, renderMuscleMap, renderRecovery } from './recovery-view.js';
 import { CHECKIN_SCALES, buildScale, readScale, writeScale } from '../shared/readiness.js';
 import { handleStepClick } from '../shared/stepper.js';
 import { createBodyMap } from './bodymap.js';
@@ -50,40 +50,13 @@ async function setupRecovery() {
 
   if (!page) return;
 
-  /* „Miből jön a pontszám": mobilon összecsukható, csukva egysoros
-     összefoglaló. Tableten és asztalon (≥ 600 px konténer, a CSS
-     @container rc töréspontja) a bontás mindig nyitva — ott a gomb nem
-     vezérlő: kikerül a tab-sorrendből, aria-expanded="true" és
-     aria-disabled. A mobil nyitott/csukott állapotát külön őrizzük, így
-     visszaszűkítéskor az marad, amit a felhasználó utoljára választott. */
   const compsToggle = $('[data-rc-comps-toggle]', page);
-  const RC_WIDE_FROM = 600;
-  let compsOpen = compsToggle.getAttribute('aria-expanded') === 'true';
-  let compsWide = false;
-  const syncComps = () => {
-    compsToggle.setAttribute('aria-expanded', String(compsWide || compsOpen));
-    if (compsWide) {
-      compsToggle.setAttribute('tabindex', '-1');
-      compsToggle.setAttribute('aria-disabled', 'true');
-    } else {
-      compsToggle.removeAttribute('tabindex');
-      compsToggle.removeAttribute('aria-disabled');
-    }
-  };
   compsToggle.addEventListener('click', () => {
-    if (compsWide) return;
-    compsOpen = !compsOpen;
-    syncComps();
+    const open = compsToggle.getAttribute('aria-expanded') === 'true';
+    compsToggle.setAttribute('aria-expanded', String(!open));
   });
-  // A contentRect a tartalom-doboz — ugyanaz, amihez az inline-size konténer igazodik.
-  new ResizeObserver(([entry]) => {
-    const wide = entry.contentRect.width >= RC_WIDE_FROM;
-    if (wide === compsWide) return;
-    compsWide = wide;
-    syncComps();
-  }).observe(page);
 
-  /* Mobilon Elöl/Hátul kapcsoló: egyszerre egy figura. Két aria-pressed
+  /* Elöl/Hátul kapcsoló: egyszerre egy figura. Két aria-pressed
      gomb (nem tablist — nincs külön tabpanel), a választás a lapon marad
      (data-rc-view), így egy újrarenderelés sem ugrik vissza „Elöl"-re. */
   $$('[data-rc-view]', page).forEach((tab) => {
@@ -93,7 +66,7 @@ async function setupRecovery() {
       $$('[data-rc-view]', page).forEach((other) =>
         other.setAttribute('aria-pressed', String(other === tab)),
       );
-      if (page.rcReport) renderMuscleMapView(page.rcReport.muscles, view);
+      if (page.rcReport) renderMuscleMap(page.rcReport.muscles, view);
     });
   });
 

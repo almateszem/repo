@@ -18,6 +18,7 @@ test('fő gombok oldalanként', () => {
     dashboard: 1,
     workout: 1,
     nutrition: 1,
+    recovery: 0,
   };
   const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
