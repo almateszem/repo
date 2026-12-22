@@ -92,21 +92,45 @@ const PR_CNS_RECORD_FACTOR = 0.8;
    Az IDEGRENDSZER csak a „Magas" és „Maximális" fokozaton kap a terhelés
    feléből: az alacsony intenzitású aerob munka nem terheli a CNS-t, a kemény
    intervall igen, de kevésbé, mint egy nehéz axiális emelés (annál a CNS a
-   tonna 1-2,1-szerese). IZOMCSOPORT-terhelés szándékosan NINCS: a mozgások
-   közt nagyon eltér (a futás eccentrikus lábizom-károsodást okoz, a kerékpár
-   alig), és ahhoz külön kalibráció kellene. */
+   tonna 1-2,1-szerese). */
 const SRPE_TONNES_PER_AU = 0.02;
 const CARDIO_CNS_SHARE = 0.5;
 const CARDIO_CNS_INTENSITIES = new Set(['high', 'max']);
 
-/** Egy teljesített időalapú sor terhelése tonna-egyenértékben. Az ismeretlen
-    fokozat a skála közepét kapja — ugyanúgy, ahogy a mentés normalizálja. */
-function cardioSetLoad(set, bodyWeight) {
+/* A kardió IZOMTERHELÉSE: szett-egység AU-nként, mielőtt a mozgás izmai közt
+   (resolveExerciseLoad) szétoszlik. Két tároló, mint a súlyzós munkánál: a
+   `fast` az aznapi fáradtság, a `slow` a napokig tartó, excentrikus károsodás.
+   BECSLÉS, kutatási irányokhoz igazítva (2026-12-22), nem mért átváltás:
+     · félmaraton után a combizom ereje kb. 24 óra alatt visszatér
+       (PMC11872820), maraton után 48 óránál is csökkent;
+     · kerékpár után a friss erővesztés hasonló a futáséhoz (3 óra, azonos
+       intenzitás: ACSM, Brownstein és Millet), de nincs becsapódás, ezért a
+       lassú rész kicsi; ismételt sprint után 48 órán belül helyreáll.
+   A tartományokat a recovery-inputs.test.js „kalibráció" tesztjei őrzik. */
+const CARDIO_MUSCLE_UNITS = {
+  impact: { fast: 0.041, slow: 0.024 }, // futás, ugrálás
+  smooth: { fast: 0.036, slow: 0.004 }, // kerékpár, evezés, séta — és az ismeretlen
+};
+const IMPACT_CARDIO = /\bfut|sprint|kocog|ugralokotel|kotelugras|\brun|jogging|jump.?rope/;
+/** Futás szerepel a nevében, de nincs becsapódás („Szobakerékpár futás"). */
+const NO_IMPACT = /kerek|bicikli|bike|elliptik|\bseta/;
+
+const cardioMuscleUnits = (name) => {
+  const normalized = normalizeName(name);
+  return IMPACT_CARDIO.test(normalized) && !NO_IMPACT.test(normalized)
+    ? CARDIO_MUSCLE_UNITS.impact
+    : CARDIO_MUSCLE_UNITS.smooth;
+};
+
+/** Egy teljesített időalapú sor szesszió-RPE terhelése (AU): perc × CR-10. Az
+    ismeretlen fokozat a skála közepét kapja — ugyanúgy, ahogy a mentés
+    normalizálja. */
+function cardioSetAU(set) {
   if (!set?.done) return 0;
   const seconds = num(set.duration);
   if (seconds === null || seconds <= 0) return 0;
   const level = INTENSITY_LEVELS[set.intensity] ?? INTENSITY_LEVELS[DEFAULT_INTENSITY];
-  return (seconds / 60) * level.cr10 * SRPE_TONNES_PER_AU * (bodyWeight / REF_BODY_WEIGHT);
+  return (seconds / 60) * level.cr10;
 }
 
 /** Egy szett RPE-szorzója: ugyanaz a tonnatömeg RPE 9-en jóval többe kerül,
@@ -361,6 +385,8 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
   );
 
   // muscles: a gyors tároló, slow: a lassú tároló (mindkettő szett-egység);
+  // cardio: a gyors tároló kardióból — külön, mert a személyes referencia (egy
+  // tipikus súlyzós nap) nem csökkenhet attól, hogy valaki sétál is;
   // unusual: volt-e aznap újdonság-szorzós terhelés a csoporton.
   const dayBucket = (ago) => {
     if (!byDay.has(ago)) {
@@ -369,6 +395,7 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
         cns: 0,
         muscles: emptyMuscleMap(),
         slow: emptyMuscleMap(),
+        cardio: emptyMuscleMap(),
         unusual: Object.fromEntries(MUSCLE_KEYS.map((key) => [key, null])),
       });
     }
@@ -386,13 +413,25 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
 
     const workoutNovelty = novelty.get(workout) ?? [];
     for (const [exerciseIndex, exercise] of (workout.exercises ?? []).entries()) {
-      /* Időalapú (kardió) sor: szisztémás terhelés, kemény fokozaton CNS is —
-         izom és gyakorlat-ajánlás nincs (lásd cardioSetLoad fölött). */
+      /* Időalapú (kardió) sor: szisztémás terhelés, kemény fokozaton CNS is, és
+         a mozgás izmai. Gyakorlat-ajánlás nincs. */
       if (exercise.logMode === 'duration') {
+        let units = 0;
         for (const set of exercise.sets ?? []) {
-          const load = cardioSetLoad(set, bodyWeight);
+          const au = cardioSetAU(set);
+          const load = au * SRPE_TONNES_PER_AU * (bodyWeight / REF_BODY_WEIGHT);
+          units += au;
           bucket.load += load;
           if (CARDIO_CNS_INTENSITIES.has(set.intensity)) bucket.cns += load * CARDIO_CNS_SHARE;
+        }
+        const shares = Object.entries(resolveExerciseLoad(exercise.name, catalog));
+        const { fast, slow } = cardioMuscleUnits(exercise.name);
+        for (const [group, share] of shares) {
+          bucket.cardio[group] += units * fast * share;
+          bucket.slow[group] += units * slow * share;
+        }
+        if (units > 0 && ago <= MUSCLE_WINDOW_DAYS && shares.length === 0) {
+          unrecognized.add(exercise.name);
         }
         continue;
       }

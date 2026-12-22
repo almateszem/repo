@@ -462,8 +462,9 @@ szét, mint bármelyik ki nem töltött mezőé.
   horgony: egy kemény súlyzós nap ≈ 60 perc × 7 = 420 AU ≈ 9 t (online
   forrásokkal ellenőrizve, ld. a recovery.js kommentjét) — így 90 perc „Magas”
   futás annyit terhel, mint egy kemény súlyzós nap. A Magas és Maximális fokozat a
-  terhelés felével a CNS-t is terheli; az izomcsoportokat a kardió nem terheli
-  (ahhoz mozgásonként külön kalibráció kellene). A heti volumen-diagram és a
+  terhelés felével a CNS-t is terheli; a mozgás izmait
+  (katalógus) a futás a másnapra is áthúzódóan, a kerékpár, evezés és séta
+  főleg aznap terheli (`CARDIO_MUSCLE_UNITS`, becslés). A heti volumen-diagram és a
   profil a kardió sort nem számolja munkasorozatnak.
 - **CNS-becslés**: az axiális összetett emelések, a magas RPE-s szettek és a
   PR-próbálkozások költsége, lassabb csillapítással (τ = 3.5 nap), az alvással
@@ -485,7 +486,8 @@ szét, mint bármelyik ki nem töltött mezőé.
   komponensből van (a fájdalom tiltása enélkül is él); hiányos mai check-innel a
   megbízhatóság nem lehet „magas". Napló nélkül az izom-komponens csak lefelé
   húzhat. A szokásos csúcssúly háromszorosánál nagyobb súly elgépelésnek számít,
-  a motor a szokásossal számol. Az elmúlt hét fel nem ismert gyakorlatait a
+  a motor a szokásossal számol. A kalóriacél 30%-a alatti tegnapi napló
+  félbehagyottnak számít, és kimarad; a mai étkezés sosem számít bele. Az elmúlt hét fel nem ismert gyakorlatait a
   riport kiírja. A testsúlyos gyakorlatok változatait a motor név alapján is
   felismeri (`engineBaseLoad`), a rekordok továbbra is a pontos táblából élnek.
 - **Megszokott terhelés**: a saját szint az általános referencia másfélszereséig

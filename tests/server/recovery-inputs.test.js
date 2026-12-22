@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 
 import { computeReadiness } from '../../server/recovery.js';
 import { isAxialLift, resolveExerciseLoad } from '../../server/muscles.js';
+import { buildExerciseCatalog } from '../../server/data/catalog.js';
 import { engineBaseLoad } from '../../server/data/bodyweight-load.js';
 import { sessionAdvice } from '../../server/session-advice.js';
 import { shiftDate } from '../../server/dates.js';
@@ -168,4 +169,111 @@ test('az idegrendszeri felár a valódi nehéz alapgyakorlatoké', () => {
   ]) {
     assert.equal(isAxialLift(name), false, name);
   }
+});
+
+/* ---- Kardió és izmok ---- */
+
+const cardio = (ago, name, minutes, intensity) => ({
+  date: shiftDate(TODAY, -ago),
+  exercises: [
+    { name, logMode: 'duration', sets: [{ duration: minutes * 60, intensity, done: true }] },
+  ],
+});
+// A kardió izmait a katalógus adja, ahogy az alkalmazásban is.
+const catalog = buildExerciseCatalog();
+const runCardio = (checkins, workouts) =>
+  computeReadiness({ checkins, workouts, catalog, today: TODAY });
+const muscle = (report, key) => report.muscles.find((m) => m.key === key);
+const quadsAfter =
+  (...session) =>
+  (ago) =>
+    muscle(runCardio([], [cardio(ago, ...session)]), 'quads').readiness;
+
+test('a futás terheli a lábat, a felsőtestet nem', () => {
+  const report = runCardio([], [cardio(0, 'Futópad', 45, 'high')]);
+  for (const key of ['quads', 'calves', 'hamstrings']) {
+    assert.ok(muscle(report, key).readiness < 85, `${key}: ${muscle(report, key).readiness}`);
+    assert.equal(muscle(report, key).lastLoadedDaysAgo, 0);
+  }
+  assert.equal(muscle(report, 'chest').readiness, 100);
+});
+
+test('kalibráció: félmaratonnyi futás másnapra nagyrészt, két nap alatt majdnem egészen kipihent', () => {
+  const after = quadsAfter('Szabadtéri futás', 120, 'moderate');
+  assert.ok(after(1) >= 78 && after(1) <= 90, `d1: ${after(1)}`);
+  assert.ok(after(2) >= 88, `d2: ${after(2)}`);
+});
+
+test('kalibráció: maratonnyi kemény futás két nap múlva is érezhető', () => {
+  const after = quadsAfter('Szabadtéri futás', 240, 'high');
+  assert.ok(after(1) < 60, `d1: ${after(1)}`);
+  assert.ok(after(2) < 80, `d2: ${after(2)}`);
+  assert.ok(after(5) >= 88, `d5: ${after(5)}`);
+});
+
+test('a kerékpár aznap fáraszt, másnapra viszont jobban elmúlik, mint a futás', () => {
+  const bike = quadsAfter('Szobabicikli', 60, 'high');
+  const running = quadsAfter('Futópad', 60, 'high');
+  assert.ok(bike(0) < 70, `aznap: ${bike(0)}`);
+  assert.ok(bike(1) >= 90 && bike(1) > running(1), `másnap: ${bike(1)} / ${running(1)}`);
+});
+
+test('a könnyű séta alig terhel, és nem rontja a lábnap megítélését', () => {
+  assert.ok(quadsAfter('Sétáló ferde futópad', 45, 'low')(1) >= 97);
+  const legs = Array.from({ length: 8 }, (_, i) => ({
+    date: shiftDate(TODAY, -(i * 3 + 1)),
+    exercises: [{ name: 'Guggolás', sets: sets(12, 100) }],
+  }));
+  const walks = Array.from({ length: 8 }, (_, i) =>
+    cardio(i * 3 + 9, 'Sétáló ferde futópad', 30, 'low'),
+  );
+  assert.equal(
+    muscle(runCardio([], [...legs, ...walks]), 'quads').readiness,
+    muscle(runCardio([], legs), 'quads').readiness,
+    'a kis kardió nem viszi le a személyes referenciát',
+  );
+});
+
+test('a futás nem pótolja a kihagyott lábedzést', () => {
+  const log = [
+    { ...workout(40, 'Guggolás', 100) },
+    ...Array.from({ length: 10 }, (_, i) => cardio(i * 3 + 1, 'Futópad', 40, 'moderate')),
+  ];
+  assert.equal(muscle(runCardio([], log), 'quads').layoffDays, 40);
+});
+
+test('a fel nem ismert kardiót is kiírja', () => {
+  const report = runCardio(fortnight(), [...benchLog, cardio(1, 'Zsófi-féle tekerés', 40, 'high')]);
+  assert.deepEqual(report.unrecognized, ['Zsófi-féle tekerés']);
+});
+
+/* ---- Félbehagyott étkezésnapló ---- */
+
+const GOAL = { calories: 2500, protein: 150, source: 'own' };
+const eaten = (yesterday, today = {}) =>
+  computeReadiness({
+    checkins: [checkin()],
+    workouts: benchLog,
+    nutrition: {
+      today: { intake: 0, protein: 0, ...today, goal: GOAL },
+      yesterday: { intake: 0, protein: 0, ...yesterday, goal: GOAL },
+    },
+    today: TODAY,
+  });
+
+test('egyetlen beírt nasi nem alultápláltság', () => {
+  const nothing = eaten({});
+  const snack = eaten({ intake: 200, protein: 5 });
+  assert.equal(snack.overall, nothing.overall);
+  assert.equal(snack.components.find((c) => c.key === 'nutrition').present, false);
+  assert.match(snack.confidenceNote, /étkezésnapló.*200.*2500/);
+  assert.doesNotMatch(nothing.confidenceNote, /étkezésnapló/);
+  assert.ok(
+    eaten({ intake: 1200, protein: 60 }).overall < nothing.overall,
+    'a valódi hiány számít',
+  );
+});
+
+test('a mai, még tartó étkezés nem húzza le a pontszámot', () => {
+  assert.equal(eaten({}, { intake: 1000, protein: 40 }).overall, eaten({}).overall);
 });

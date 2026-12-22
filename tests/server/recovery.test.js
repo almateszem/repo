@@ -1040,19 +1040,8 @@ test('idegrendszer: csak a Magas/Maximális fokozat terheli, azonos AU mellett i
   assert.ok(hard.cns.readiness < easy.cns.readiness, 'a kemény fokozat igen');
 });
 
-test('a kardió nem terheli az izomcsoportokat, és nem szül gyakorlat-ajánlást', () => {
-  const rested = restedLogger();
-  const ran = restedLogger({
-    workouts: [
-      workout(0, 'Futás', [cardio(90, 'max')]),
-      workout(2, 'Futás', [cardio(90, 'max')]),
-      workout(4, 'Futás', [cardio(90, 'max')]),
-    ],
-  });
-  assert.deepEqual(
-    ran.muscles.map((m) => m.readiness),
-    rested.muscles.map((m) => m.readiness),
-  );
+test('a kardió nem szül gyakorlat-ajánlást', () => {
+  const ran = restedLogger({ workouts: [workout(0, 'Futás', [cardio(90, 'max')])] });
   assert.deepEqual(ran.exercises, []);
 });
 

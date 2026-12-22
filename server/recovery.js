@@ -247,6 +247,15 @@ const scaleDown = (value) => (value === null ? null : clamp01((5 - value) / 4));
 const hasNutritionEntries = (totals) =>
   Boolean(totals) && (num(totals.intake) > 0 || num(totals.protein) > 0);
 
+/** Félbehagyott étkezésnapló: a kalóriacél ennyied része alatt egy teljes nap
+    evése nem hihető — a hiányzó bejegyzés a valószínűbb. Egyetlen 200 kcal-s
+    nasi beírása korábban rontotta a pontszámot, a semmi nem. */
+const PARTIAL_LOG_SHARE = 0.3;
+const isPartialFoodLog = (totals) => {
+  const goal = totals?.goal?.source === 'default' ? null : num(totals?.goal?.calories);
+  return hasNutritionEntries(totals) && goal > 0 && num(totals.intake) < goal * PARTIAL_LOG_SHARE;
+};
+
 /**
  * Táplálkozás / hidratáció. Az alultápláltságot büntetjük, a többletet nem:
  * a regeneráció szempontjából az számít, hogy megvan-e a szükséges bevitel.
@@ -261,7 +270,8 @@ export function nutritionScore(nutrition, hydrationLiters, bodyWeight, hydration
      fióknak ugyanaz a beégetett szám (2900 kcal / 170 g). Ehhez mérve egy
      55 kg-os, 1800 kcal-t evő felhasználó „alultáplált" lenne. Ilyenkor nincs
      mihez mérni — a kalória és a fehérje kimarad, a folyadék marad. */
-  const goal = nutrition?.goal?.source === 'default' ? null : nutrition?.goal;
+  const goal =
+    nutrition?.goal?.source === 'default' || isPartialFoodLog(nutrition) ? null : nutrition?.goal;
   const calorieGoal = num(goal?.calories);
   const proteinGoal = num(goal?.protein);
 
@@ -285,7 +295,12 @@ export function nutritionScore(nutrition, hydrationLiters, bodyWeight, hydration
 /** Egy izomcsoport károsodása a két tároló összegeként, és hogy az ablakon
     belül érte-e szokatlan terhelés (az új gyakorlat az erősebb jel). */
 function muscleDamage(byDay, group) {
-  const fast = decayedSum(byDay, FAST_TAU, MUSCLE_WINDOW_DAYS, (bucket) => bucket.muscles[group]);
+  const fast = decayedSum(
+    byDay,
+    FAST_TAU,
+    MUSCLE_WINDOW_DAYS,
+    (bucket) => bucket.muscles[group] + bucket.cardio[group],
+  );
   const slow = decayedSum(
     byDay,
     TAU_BY_GROUP[group],
@@ -390,7 +405,8 @@ function muscleReadiness({ byDay, checkin, pain, refWeight, hasAnyWorkout, since
     // Mikor terhelted utoljára ezt a csoportot? (a felület ezt is kiírja)
     let lastLoadedDaysAgo = null;
     for (const [ago, bucket] of byDay) {
-      if (bucket.muscles[group] > 0 && (lastLoadedDaysAgo === null || ago < lastLoadedDaysAgo)) {
+      const loaded = bucket.muscles[group] + bucket.cardio[group] > 0;
+      if (loaded && (lastLoadedDaysAgo === null || ago < lastLoadedDaysAgo)) {
         lastLoadedDaysAgo = ago;
       }
     }
@@ -485,7 +501,8 @@ const QUICK_FIELDS = [
  * @param {Array}    input.checkins   napi check-in sorok (bármilyen sorrendben)
  * @param {Array}    input.workouts   mentett edzések ({ name, date, exercises })
  * @param {object}   input.nutrition  { today, yesterday } táplálkozási összesítők, és
- *                                    hydration: { today, yesterday } (liter | null)
+ *                                    hydration: { today, yesterday } (liter | null);
+ *                                    a maiból csak a víz-cél számít
  * @param {Array}    input.weightLog  testsúly-bejegyzések ({ kg, date })
  * @param {Array}    input.catalog    gyakorlat-katalógus (izom-súlyokkal)
  * @param {string}   input.today      a mai nap "ÉÉÉÉ.HH.NN" alakban
@@ -529,28 +546,17 @@ export function computeReadiness({
   const pain = painSource?.pain ?? {};
   const yesterdayCheckin = normalized.find((entry) => entry.daysAgo === 1) ?? null;
 
-  /* — Táplálkozás: melyik nap a mérvadó, és melyik nap folyadéka tartozik hozzá.
-     A bevitelnél a TEGNAPI az alap (a check-in reggel készül, amikor a mai
-     étkezések még előtted vannak). A folyadéknak UGYANARRA a napra kell
-     vonatkoznia: a mai érték délelőtt szükségszerűen hiányos, és egyetlen
-     pohár víz nem jelent kimerültséget. Korábban a mai folyadék ment be a
-     tegnapi bevitel mellé — ezért adott egy friss fióknak egyetlen rögzített
-     korty rögtön alacsony pontszámot a „még nincs mire alapozni" helyett. */
-  const useYesterdayNutrition = hasNutritionEntries(nutrition?.yesterday);
-  const nutritionSource = useYesterdayNutrition
-    ? nutrition.yesterday
-    : hasNutritionEntries(nutrition?.today)
-      ? nutrition.today
-      : null;
-  /* A folyadék a víznaplóból jön (nutrition.hydration: { today, yesterday },
-     liter vagy null) — check-in nélküli napon is van. Ha a hívó nem adja
-     meg, a check-in sor mezője a tartalék. */
-  const hydrationOf = (which, entry) =>
-    nutrition?.hydration ? (num(nutrition.hydration[which]) ?? null) : (entry?.hydration ?? null);
-  const nutritionHydration =
-    useYesterdayNutrition || nutritionSource === null
-      ? hydrationOf('yesterday', yesterdayCheckin)
-      : hydrationOf('today', checkin);
+  /* — Táplálkozás: mindig a TEGNAPI nap, az étel és a folyadék is. A mai érték
+     napközben szükségszerűen hiányos: egy reggeli vagy egy pohár víz nem
+     jelent alultápláltságot. Korábban tegnapi napló híján a mai bevitel lépett
+     be, és délelőtt lehúzta a pontszámot. */
+  const nutritionSource = hasNutritionEntries(nutrition?.yesterday) ? nutrition.yesterday : null;
+  /* A folyadék a víznaplóból jön (nutrition.hydration.yesterday, liter vagy
+     null) — check-in nélküli napon is van. Ha a hívó nem adja meg, a tegnapi
+     check-in sor mezője a tartalék. */
+  const nutritionHydration = nutrition?.hydration
+    ? (num(nutrition.hydration.yesterday) ?? null)
+    : (yesterdayCheckin?.hydration ?? null);
 
   // — Testsúly (a terhelés-referenciák skálázásához)
   const latestWeight = [...weightLog].sort((a, b) => dayKey(b.date) - dayKey(a.date))[0];
@@ -645,8 +651,7 @@ export function computeReadiness({
     mood: scaleUp(checkin ? checkin.mood : null),
     load: loadComponent,
     // A regeneráció szempontjából a TEGNAPI bevitel a mérvadó: a check-in
-    // reggel készül, amikor a mai étkezések még előtted vannak. Ha tegnapról
-    // nincs naplózás, a mai napra esünk vissza.
+    // reggel készül, amikor a mai étkezések még előtted vannak.
     nutrition: nutritionScore(
       nutritionSource,
       nutritionHydration,
@@ -806,6 +811,9 @@ export function computeReadiness({
   if (unrecognized.length > 0) {
     if (confidence === 'high') confidence = 'medium';
     confidenceNote += ` Nem ismertük fel: ${unrecognized.join(', ')} — az izomterhelése hiányzik a becslésből, válaszd inkább a listából.`;
+  }
+  if (isPartialFoodLog(nutritionSource)) {
+    confidenceNote += ` A tegnapi étkezésnapló hiányosnak tűnik (${Math.round(num(nutritionSource.intake))} / ${Math.round(num(nutritionSource.goal.calories))} kcal), ezért nem számoltuk.`;
   }
   if (suspectWeights.length > 0) {
     const list = suspectWeights.map(({ name, weight }) => `${name} ${formatDecimal(weight)} kg`);

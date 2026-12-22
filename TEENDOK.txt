@@ -629,7 +629,8 @@ FELDERÍTETT HIÁNYOK — a végpontlistából, 2026-08-27
     mellényt könyvelné el kétszer.
 
     AMI HÁTRAVAN:
-      · IZOMCSOPORT-terhelés a kardióból. Szándékosan kimaradt (2026-09-17):
+      · [x] IZOMCSOPORT-terhelés a kardióból — KÉSZ (2026-12-22, training-load.js
+        -> CARDIO_MUSCLE_UNITS). Korábban szándékosan kimaradt (2026-09-17):
         a futás eccentrikus lábizom-károsodást okoz, a kerékpár alig — ehhez
         mozgásonként külön kalibráció kellene. Addig egy kemény futás a
         quadricepset „pihentnek" mutatja, az összesített terhelés viszont már
