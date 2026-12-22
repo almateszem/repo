@@ -50,11 +50,15 @@ export function spareList(muscles = []) {
 }
 
 /** A gyakorlat-ajánlás verdiktjei, amelyek csökkentést vagy kihagyást kérnek. */
-const HELD_BACK_VERDICTS = ['reduce', 'skip', 'avoid'];
+const HELD_BACK_VERDICTS = ['volume', 'reduce', 'skip', 'avoid'];
 
 /** Az idegrendszeri készenlét ez alatt „enyhén terhelt" (lásd a CNS-kártya
     szövege): a nehéz, maximum-közeli munkát nem javasoljuk. */
 const CNS_FRESH_MIN = 80;
+
+/** Ez alatt kimerült: a szerver is itt veszi vissza a nehéz alapgyakorlatokat
+    (server/exercise-advice.js → LOW_CNS). */
+export const CNS_EXHAUSTED_BELOW = 30;
 
 /** Az Áttekintő ítélet-mondatában a részletekre utaló szövegrész — a
     kirajzolás (dashboard/dashboard.js) ezt a részt a Regenerációra linkeli. */
@@ -82,6 +86,11 @@ export function verdictText(report, { details = 'below' } = {}) {
   const cnsTired = cns !== null && cns !== undefined && cns < CNS_FRESH_MIN;
   const where = details === 'recovery' ? DETAILS_ON_RECOVERY : 'részletek lent';
 
+  /* Kimerült idegrendszernél a jó összpontszám (alvás, közérzet) sem „rendben
+     vagy": lejjebb ugyanez a lap a nehéz emelés ellen szól. */
+  if (overall >= 70 && cns !== null && cns !== undefined && cns < CNS_EXHAUSTED_BELOW) {
+    return `Az idegrendszered kimerült — ma könnyebb nap javasolt, ${where}.`;
+  }
   if (overall >= 85) {
     return heldBack || cnsTired
       ? `Jó állapotban vagy — de a nehéz munkát korlátozd, ${where}.`
@@ -92,11 +101,10 @@ export function verdictText(report, { details = 'below' } = {}) {
       ? `Rendben vagy — egyes gyakorlatoknál vissza kell venni, ${where}.`
       : 'Rendben vagy — tartsd a tervezett terhelést.';
   }
-  /* Mai check-in nélkül a motor korlátozza a pontszámot (recovery.js →
-     NO_CHECKIN_CAP): ez hiányzó adat, nem fáradtság. */
-  const checkinPresent = report.checkin?.present ?? report.checkinPresent;
-  if (checkinPresent === false && overall >= 55) {
-    return 'Töltsd ki a mai check-int — enélkül csak a naplódból becslünk.';
+  /* A pontszám a hiányzó válaszok korlátja (recovery.js → NO_CHECKIN_CAP): ez
+     hiányzó adat, nem fáradtság. Ami a korlát ALATT van, az a naplóból jön. */
+  if (report.cappedByMissing) {
+    return 'Töltsd ki a teljes mai check-int — enélkül a pontszám csak becslés.';
   }
   return overall >= 55
     ? 'Fáradt vagy — érdemes visszavenni a volumenből.'

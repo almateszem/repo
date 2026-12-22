@@ -60,9 +60,13 @@ export function planSafetyChecker(report, catalog) {
       if (tired.length > 0) {
         caution.push({
           name: exercise.name,
-          reason: tired.some((m) => m.painLimited)
-            ? `fájdalmat jeleztél ide: ${tired.map((m) => m.label).join(', ')}`
-            : `még nem állt helyre: ${tired.map((m) => m.label).join(', ')}`,
+          reason: [
+            ['fájdalmat jeleztél ide', tired.filter((m) => m.painLimited)],
+            ['még nem állt helyre', tired.filter((m) => !m.painLimited)],
+          ]
+            .filter(([, group]) => group.length > 0)
+            .map(([text, group]) => `${text}: ${group.map((m) => m.label).join(', ')}`)
+            .join('; '),
         });
       }
     }
@@ -103,8 +107,12 @@ const weightText = (value) => String(Math.round(value * 10) / 10);
 
     A `reducedToday` a ma már csökkentett gyakorlatok neve: ezekre nincs újabb
     levétel, különben minden újramentett check-in tovább vinné lefelé a súlyt.
-    A fájdalom miatti kihagyás rájuk is érvényes. */
-export function sessionAdvice(template, report, catalog, reducedToday = []) {
+    A fájdalom miatti kihagyás rájuk is érvényes.
+
+    A `layoffWeights` (normalizált név → kg) a kihagyás miatt már elfogadott
+    súly. A fáradtság magától elmúlik, a kihagyás viszont addig igaz, amíg nem
+    edz: enélkül ugyanaz a piszkozat minden nap újabb 20%-ot veszítene. */
+export function sessionAdvice(template, report, catalog, reducedToday = [], layoffWeights = {}) {
   if (!template || !Array.isArray(template.exercises) || template.exercises.length === 0) {
     return { name: null, items: [] };
   }
@@ -137,6 +145,12 @@ export function sessionAdvice(template, report, catalog, reducedToday = []) {
 
     if (alreadyReduced.has(normalizeName(exercise.name))) return;
 
+    // Csak akkor van értelme javasolni, ha tényleg lejjebb tudunk menni.
+    const weights = pending
+      .map((set) => Number(set.weight))
+      .filter((kg) => Number.isFinite(kg) && kg > 0);
+    const heaviest = Math.max(0, ...weights);
+
     /* A súlyról a közös szabály dönt (exercise-advice.js), ugyanaz, mint a
        gyakorlat-kártyán. */
     const reduction = weightReduction({
@@ -145,16 +159,14 @@ export function sessionAdvice(template, report, catalog, reducedToday = []) {
       muscleByKey: byKey,
       cns: report.cns.readiness,
       dayLimits: report.dayLimits,
+      overall: report.overall,
+      ignoreLayoff: heaviest <= (layoffWeights[normalizeName(exercise.name)] ?? -1),
     });
     if (!reduction) return;
 
     const { ratio, text: reason } = reduction;
-    // Csak akkor van értelme javasolni, ha tényleg lejjebb tudunk menni.
-    const weights = pending
-      .map((set) => Number(set.weight))
-      .filter((kg) => Number.isFinite(kg) && kg > 0);
-    const heaviest = Math.max(0, ...weights);
-    if (heaviest === 0 || reduceWeight(heaviest, ratio) === null) return;
+    const lighter = heaviest === 0 ? null : reduceWeight(heaviest, ratio);
+    if (lighter === null) return;
 
     items.push({
       index,
@@ -162,7 +174,8 @@ export function sessionAdvice(template, report, catalog, reducedToday = []) {
       action: 'reduce',
       percent: Math.round(ratio * 100),
       reason,
-      detail: `a legnehezebb szett ${formatDecimal(heaviest)} kg → ${formatDecimal(reduceWeight(heaviest, ratio))} kg`,
+      detail: `a legnehezebb szett ${formatDecimal(heaviest)} kg → ${formatDecimal(lighter)} kg`,
+      ...(reduction.layoff && { layoffWeight: lighter }),
     });
   });
 

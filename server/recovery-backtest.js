@@ -24,6 +24,7 @@ import { engineBaseLoad } from './data/bodyweight-load.js';
 import { workingMuscles } from './exercise-advice.js';
 import { epley1RM } from './one-rm.js';
 import { computeReadiness } from './recovery.js';
+import { TYPO_FACTOR } from './training-load.js';
 
 const BASELINE_DAYS = 42; // a szokásos szint ennyi napból
 const BASELINE_SESSIONS = 5; // …legfeljebb az utolsó ennyi alkalomból
@@ -38,6 +39,8 @@ const RESAMPLES = 1000;
 /** Egy gyakorlat aznapi teljesítménye (becsült 1RM, kg), vagy null. */
 function performanceOf(exercise, bodyWeight) {
   if (exercise.logMode === 'duration') return null;
+  // Ismeretlen testsúlynál a testsúlyos gyakorlat terhelése sem ismert.
+  if (!(bodyWeight > 0) && engineBaseLoad(exercise.name, 1) > 0) return null;
   const base = engineBaseLoad(exercise.name, bodyWeight);
   const estimates = (exercise.sets ?? [])
     .filter((set) => set?.done && (set.type ?? 'work') === 'work')
@@ -73,8 +76,11 @@ export function collectPairs({ athlete, workouts, checkins, weightLog = [], cata
       const recent = past
         .filter((p) => p.date !== date && daysAgo(p.date, today) <= BASELINE_DAYS)
         .slice(-BASELINE_SESSIONS);
+      const usual = recent.length < MIN_BASELINE ? null : median(recent.map((p) => p.value));
+      // Elgépelt súly: a motor is a szokásossal számol helyette, itt nem mérés.
+      if (usual !== null && value > usual * TYPO_FACTOR) continue;
       history.set(key, [...past, { date, value }]);
-      if (recent.length < MIN_BASELINE) continue;
+      if (usual === null) continue;
 
       report ??= computeReadiness({
         checkins: known(checkins),
@@ -92,7 +98,7 @@ export function collectPairs({ athlete, workouts, checkins, weightLog = [], cata
       pairs.push({
         day: `${athlete}|${date}`,
         group: `${athlete}|${key}`,
-        change: 100 * (value / median(recent.map((p) => p.value)) - 1),
+        change: 100 * (value / usual - 1),
         scores: {
           overall: report.overall,
           muscle: muscles.length > 0 ? Math.min(...muscles.map((m) => m.readiness)) : null,

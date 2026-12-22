@@ -3,6 +3,7 @@
 
 import { $, cloneTemplate } from '../shared/dom.js';
 import {
+  CNS_EXHAUSTED_BELOW,
   MAP_COLUMNS,
   RC_SPARE_BELOW,
   componentSummary,
@@ -277,7 +278,9 @@ function renderRecovery(report) {
       ? 'Friss idegrendszer — a nehéz, alacsony ismétléses munka rendben van.'
       : cns >= 60
         ? 'Enyhén terhelt — kerüld a maximum-közeli szetteket.'
-        : 'Terhelt idegrendszer — ma nem javasolt nehéz emelés.';
+        : cns >= CNS_EXHAUSTED_BELOW
+          ? 'Terhelt — maradj a tervezett súlynál, bukás és rekordkísérlet nélkül.'
+          : 'Kimerült idegrendszer — ma nem javasolt nehéz emelés.';
 
   // — Gyakorlat-ajánlások —
   const lifts = $('[data-list="rc-lifts"]');

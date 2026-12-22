@@ -56,6 +56,10 @@ const CLIENT_STATUS = {
     title: 'Ma még nincs check-in',
     note: 'Az edződ panelján nincs rólad jelzés — a mai pontszám tájékoztató, amíg ki nem töltöd a check-int.',
   },
+  'partial-checkin': {
+    title: 'Hiányos a mai check-in',
+    note: 'Az edződ panelján nincs rólad jelzés — a mai pontszám tájékoztató, amíg minden kérdésre nem válaszolsz.',
+  },
   'few-logs': {
     title: 'Még kevés az adat',
     note: 'Az edződ panelján nincs rólad jelzés — több naplóval pontosabb lesz az értékelés.',

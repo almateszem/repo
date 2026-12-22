@@ -246,6 +246,10 @@ const COACH_STATUS = {
     title: 'Ma még nincs check-in',
     note: 'Egyik sportolódnál sincs riasztás; ma még nem töltöttek ki check-int, így a pontszámok tájékoztatók.',
   },
+  'partial-checkin': {
+    title: 'Hiányos check-inek',
+    note: 'Egyik sportolódnál sincs riasztás; a mai check-inek hiányosak, így a pontszámok tájékoztatók.',
+  },
   'few-logs': {
     title: 'Még kevés az adat',
     note: 'Egyik sportolódnál sincs riasztás, de még kevés napló van az értékeléshez.',
@@ -281,7 +285,9 @@ function renderCoachStatus(athletes) {
       ? 'ok'
       : reasons.includes('few-logs')
         ? 'few-logs'
-        : 'no-checkin';
+        : reasons.includes('no-checkin')
+          ? 'no-checkin'
+          : 'partial-checkin';
     const strong = document.createElement('strong');
     strong.textContent = COACH_STATUS[status].title;
     const note = document.createElement('span');

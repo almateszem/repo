@@ -10,6 +10,7 @@ import { shiftDate } from '../dates.js';
 import {
   getActivePlan,
   getAdviceReduced,
+  getLayoffWeights,
   getCheckins,
   getCollection,
   getDeclaredMaxes,
@@ -23,6 +24,7 @@ import {
   saveWorkoutDraft,
 } from '../db.js';
 import { cycleDay } from '../plan-week.js';
+import { normalizeName } from '../muscles.js';
 import { computeReadiness } from '../recovery.js';
 import { applyAdvice, sessionAdvice } from '../session-advice.js';
 import { programDraftInfo, programTemplate } from './program-run.js';
@@ -93,6 +95,7 @@ export function adviceFor(
     empty ? null : readinessReport(userId, todayDate, loadWorkouts?.()),
     getCollection('exerciseCatalog') || [],
     getAdviceReduced(userId, todayDate),
+    getLayoffWeights(userId),
   );
 }
 
@@ -126,7 +129,12 @@ export function applySessionAdvice(userId, todayDate, token, loadWorkouts = unde
     template.workoutId ?? null,
   );
   const reduced = items.filter((item) => item.action === 'reduce').map((item) => item.name);
-  if (reduced.length > 0) markAdviceReduced(userId, todayDate, reduced);
+  const layoffWeights = Object.fromEntries(
+    items
+      .filter((item) => item.layoffWeight !== undefined)
+      .map((item) => [normalizeName(item.name), item.layoffWeight]),
+  );
+  if (reduced.length > 0) markAdviceReduced(userId, todayDate, reduced, layoffWeights);
   return { applied: items.length };
 }
 

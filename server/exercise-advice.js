@@ -65,7 +65,7 @@ function recommend(readiness, { prWindow }) {
   /* Itt a gyakorlat maga fáradt (tegnap volt, feszes idegrendszer), de a
      súlylevételnek nincs oka (weightReduction): a sorozatszám csökken. */
   return {
-    verdict: 'trim',
+    verdict: 'volume',
     loadDelta: 'normál',
     volumeDelta: readiness >= 60 ? '−25%' : '−50%',
     text:
@@ -97,7 +97,9 @@ export const LOW_MUSCLE_READINESS = 70;
 /** E alatt nagyobb levételt (pl. 5-ös izomláz, bukásig vitt munka másnapja). */
 const VERY_LOW_MUSCLE = 55;
 /** Ez alatti idegrendszeri készenlétnél a nehéz alapgyakorlat könnyebb. */
-const LOW_CNS = 30;
+const LOW_CNS = 30; // a felület ugyanitt mondja: „ma nem javasolt nehéz emelés"
+/** Ez alatti összpontszámnál („a tested pihenést kér") a súly is könnyebb. */
+const LOW_OVERALL = 55;
 const REDUCE_HARD = 0.15;
 const REDUCE_SOFT = 0.1;
 
@@ -105,7 +107,10 @@ const REDUCE_SOFT = 0.1;
     ezeken számít), és amelyik fáj — az bármekkora részesedéssel. */
 export const workingMuscles = (load, muscleByKey) =>
   Object.entries(load)
-    .filter(([key, share]) => share >= RELEVANT_LOAD || muscleByKey[key]?.painLimited)
+    .filter(
+      ([key, share]) =>
+        share >= RELEVANT_LOAD || painCeiling(muscleByKey[key]?.pain ?? 0) < LOW_MUSCLE_READINESS,
+    )
     .map(([key]) => muscleByKey[key])
     .filter(Boolean);
 
@@ -118,7 +123,15 @@ export const workingMuscles = (load, muscleByKey) =>
  * ugyanarra a gyakorlatra mást mondhattak. Az okok nem adódnak össze: a
  * legnagyobb levétel érvényes, egyenlőnél a felsorolásban előbbi.
  */
-export function weightReduction({ name, load, muscleByKey, cns, dayLimits }) {
+export function weightReduction({
+  name,
+  load,
+  muscleByKey,
+  cns,
+  dayLimits,
+  overall = null,
+  ignoreLayoff = false,
+}) {
   const reasons = [];
   const worst = workingMuscles(load, muscleByKey).sort((a, b) => a.readiness - b.readiness)[0];
   if (worst && worst.readiness < LOW_MUSCLE_READINESS) {
@@ -129,13 +142,18 @@ export function weightReduction({ name, load, muscleByKey, cns, dayLimits }) {
         : `${worst.label} még nem állt helyre (${worst.readiness}%)`,
     });
   }
-  const layoff = layoffOf(load, muscleByKey);
-  if (layoff) reasons.push({ ratio: layoff.ratio, text: `${layoff.days} nap kihagyás után` });
+  const layoff = ignoreLayoff ? null : layoffOf(load, muscleByKey);
+  if (layoff) {
+    reasons.push({ ratio: layoff.ratio, text: `${layoff.days} nap kihagyás után`, layoff: true });
+  }
   if (dayLimits.length > 0) {
     reasons.push({ ratio: REDUCE_SOFT, text: `visszafogott nap: ${dayLimits.join(', ')}` });
   }
   if (cns !== null && cns < LOW_CNS && isAxialLift(name)) {
     reasons.push({ ratio: REDUCE_SOFT, text: `az idegrendszer még fáradt (${cns}%)` });
+  }
+  if (overall !== null && overall < LOW_OVERALL) {
+    reasons.push({ ratio: REDUCE_SOFT, text: `alacsony a mai készenléted (${overall}%)` });
   }
   return reasons.sort((a, b) => b.ratio - a.ratio)[0] ?? null;
 }
@@ -278,7 +296,14 @@ export function exerciseReadiness({
 
     const rounded = Math.round(clamp(readiness, 0, 100));
     const advice = recommend(rounded, { prWindow });
-    const reduction = weightReduction({ name: entry.name, load, muscleByKey, cns, dayLimits });
+    const reduction = weightReduction({
+      name: entry.name,
+      load,
+      muscleByKey,
+      cns,
+      dayLimits,
+      overall,
+    });
     const eased = reduction
       ? {
           verdict: rounded < 60 ? 'skip' : 'reduce',

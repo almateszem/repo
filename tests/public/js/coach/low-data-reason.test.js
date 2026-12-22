@@ -18,6 +18,10 @@ test('az ok a megbízhatóságból és a mai check-inből', () => {
   assert.equal(lowDataReason({ confidence: 'medium', checkinToday: false }), null);
   assert.equal(lowDataReason({ confidence: 'low', checkinToday: false }), 'no-checkin');
   assert.equal(lowDataReason({ confidence: 'low', checkinToday: true }), 'few-logs');
+  assert.equal(
+    lowDataReason({ confidence: 'low', checkinToday: true, checkinPartial: true }),
+    'partial-checkin',
+  );
 });
 
 test('régi szervertől (checkinToday nélkül) a korábbi, óvatos szöveg marad', () => {

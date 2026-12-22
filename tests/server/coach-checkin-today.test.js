@@ -33,4 +33,7 @@ test('a sportoló-kártya checkinToday mezője a mai check-int követi', async (
   assert.equal((await card()).checkinToday, false);
   await request('PUT', '/api/checkin', { cookie: sportolo, body: { sleepHours: 7, energy: 3 } });
   assert.equal((await card()).checkinToday, true);
+  assert.equal((await card()).checkinPartial, false);
+  await request('PUT', '/api/checkin', { cookie: sportolo, body: { mood: 3 } });
+  assert.equal((await card()).checkinPartial, true);
 });

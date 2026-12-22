@@ -69,7 +69,7 @@ const normalizedFactors = new Map(
 /** Ahol a gép, a szalag vagy a testhelyzet leveszi a testsúly egy részét, és
     ahol csak a lapocka mozog: nincs egy szám, ami igaz. */
 const PARTIAL_BODYWEIGHT =
-  /segitett|assisted|gumiszalag|gepi|kabel|\bfali|terdel|lapocka|scap|padon|pados|padlon|labda|konyok|forditott tolodzk|nyujtas/;
+  /segitett|assisted|gumiszalag|gepi|kabel|\bfali|terdel|lapocka|scap|padon|pados|padlon|labda|konyok|forditott tolodzk|nyujtas|gep(?:en)?\b|bench|machine|knee|incline|band|(?:huzo|tolo)dzkodo/;
 const VARIANT_FACTORS = [
   [/huzodzk|pull.?up|chin.?up|muscle.?up|izom fel/, 1],
   [/tolodzk|\bdips?\b/, 1],

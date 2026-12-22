@@ -240,6 +240,7 @@ export function register(app, { catalogSearch }) {
     // egyáltalán mai check-in (ha nincs, a felület kitöltésre hív).
     dashboard.readinessConfidence = readiness.confidence;
     dashboard.checkinPresent = readiness.checkin.present;
+    dashboard.cappedByMissing = readiness.cappedByMissing;
     dashboard.dailyStats = {
       calories: Math.round(totals.intake),
       caloriesTarget: totals.goal.calories,

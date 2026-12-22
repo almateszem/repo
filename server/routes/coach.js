@@ -196,6 +196,7 @@ function athleteCard(athlete, today, viewerId, unread = 0) {
          napló, vagy csak a mai check-in hiányzik —, és a felület a kettőt
          másként mondja ki (ld. coach-shared.js → lowDataReason). */
       checkinToday: Boolean(readiness.checkin?.present),
+      checkinPartial: Boolean(readiness.checkin?.sparse),
       // Az edző által összeállított étrend — a részletnézet ebből rajzol
       // „megette" jelzéssel a mai napra
       meals: getCoachMeals(athlete.userId, today),

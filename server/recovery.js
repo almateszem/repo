@@ -110,7 +110,7 @@ const STRAIN_CAPS = [100, 75, 55, 45, 40];
    nélkül legfeljebb 65, válaszonként lazul. Enélkül megérte kihagyni: a napló
    magában 92-t adott, átlagos válaszokkal 66–70-et. */
 const NO_CHECKIN_CAP = 65; // nem lehet az edzői riasztás (coaching.js → LOW_READINESS) alatt
-/** Mai check-in nélkül egy gyakorlat legfeljebb „normál" lehet: rekordra vagy
+/** Mai check-in nélkül (vagy szinte üres check-innel) egy gyakorlat legfeljebb „normál" lehet: rekordra vagy
     nehezebb sorozatra csak a mai állapot ismeretében biztatunk. */
 const NO_CHECKIN_EXERCISE_CEILING = 89;
 
@@ -425,6 +425,7 @@ function muscleReadiness({ byDay, checkin, pain, refWeight, hasAnyWorkout, since
       known,
       soreness: reportedSoreness,
       pain: reportedPain,
+      beforePain: Math.round(clamp(readiness, 0, 100)),
       painLimited: painCap < readiness,
       layoffDays: sinceTrained[group] ?? null,
       source: reportedSoreness === null ? 'model' : damage > 0 ? 'blend' : 'reported',
@@ -616,18 +617,21 @@ export function computeReadiness({
      komponens null: kimarad a képletből, és a súlya szétoszlik — ahogy
      minden más hiányzó adaté. Korábban ilyenkor 100 ment a képletbe, tehát
      a tudatlanság tökéletes állapotnak látszott. */
-  const knownMuscles = muscles.filter((m) => m.known);
-  const muscleValues = knownMuscles.map((m) => m.readiness / 100);
-  const muscleComponent =
-    muscleValues.length === 0
-      ? null
-      : (() => {
-          /* Napló nélkül csak a megjelölt izmokról tudunk: az átlaguk nem a
-             testé, ezért ott a legrosszabb dönt. */
-          if (!hasAnyWorkout) return Math.min(...muscleValues);
-          const muscleAvg = mean(muscleValues);
-          return clamp01(muscleAvg - 0.5 * (muscleAvg - Math.min(...muscleValues)));
-        })();
+  const summarizeMuscles = (values) => {
+    if (values.length === 0) return null;
+    /* Napló nélkül csak a megjelölt izmokról tudunk: az átlaguk nem a testé,
+       ezért ott a legrosszabb dönt. */
+    if (!hasAnyWorkout) return Math.min(...values);
+    const average = mean(values);
+    return clamp01(average - 0.5 * (average - Math.min(...values)));
+  };
+  const muscleComponent = summarizeMuscles(
+    muscles.filter((m) => m.known).map((m) => m.readiness / 100),
+  );
+  // Az Áttekintő „Izomláz" sorához: a fájdalom külön jelzés, nem izomláz.
+  const sorenessComponent = summarizeMuscles(
+    muscles.filter((m) => hasAnyWorkout || m.soreness !== null).map((m) => m.beforePain / 100),
+  );
 
   // Edzésterhelés-regeneráció
   const fatigue = decayedSum(byDay, TAU_LOAD, LOAD_WINDOW_DAYS, (bucket) => bucket.load);
@@ -685,6 +689,8 @@ export function computeReadiness({
   const missing = checkin
     ? QUICK_FIELDS.filter(([key]) => checkin[key] === null).map(([, label]) => label)
     : QUICK_FIELDS.map(([, label]) => label);
+
+  let cappedByMissing = false;
 
   // — Sapkák: olyan állapotok, amiket egy súlyozott átlag elmosna, pedig
   //   felülírják az egész napot.
@@ -749,6 +755,7 @@ export function computeReadiness({
     );
     if (overall > answerCap) {
       overall = answerCap;
+      cappedByMissing = true;
       caps.push(
         checkin
           ? `Hiányos a mai check-in — a készenlét legfeljebb ${answerCap}%.`
@@ -825,7 +832,15 @@ export function computeReadiness({
     overall,
     confidence,
     confidenceNote,
-    checkin: { present: Boolean(checkin), missing, values: checkin },
+    checkin: {
+      present: Boolean(checkin),
+      missing,
+      // Alig kitöltött: emiatt alacsony a megbízhatóság, nem a kevés napló miatt.
+      sparse: Boolean(checkin) && missing.length > MAX_MISSING_FOR_MEDIUM,
+      values: checkin,
+    },
+    // Igaz, ha a pontszám a hiányzó válaszok korlátja, nem a mért állapot.
+    cappedByMissing,
     components,
     muscles,
     cns: { readiness: cns.readiness },
@@ -839,7 +854,12 @@ export function computeReadiness({
       /* A korlát az egész napot írja felül — a gyakorlatokét is. A `dayLimits`
          dönt, nem a `caps`: az utóbbi üres, ha a nap eleve a korlát alatt van,
          és épp a legrosszabb napokon maradt el a gyakorlatok korlátja. */
-      ceiling: dayLimits.length > 0 ? overall : checkin ? null : NO_CHECKIN_EXERCISE_CEILING,
+      ceiling:
+        dayLimits.length > 0
+          ? overall
+          : missing.length > MAX_MISSING_FOR_MEDIUM
+            ? NO_CHECKIN_EXERCISE_CEILING
+            : null,
       dayLimits,
     }),
     caps,
@@ -861,9 +881,9 @@ export function computeReadiness({
          nélkül „Nincs": ott a felhasználó nyilatkozott. */
       soreness: !checkin
         ? '—'
-        : muscleComponent === null
+        : sorenessComponent === null
           ? 'Nincs'
-          : describe(muscleComponent, ['Erős', 'Közepes', 'Enyhe', 'Nincs']),
+          : describe(sorenessComponent, ['Erős', 'Közepes', 'Enyhe', 'Nincs']),
     },
     meta: { historyDays, checkinCount, bodyWeight },
   };

@@ -256,10 +256,11 @@ export function onWorkoutSaved(userId, workout, today) {
     today,
     getWorkouts(userId).filter((w) => w.id !== workout.id),
   );
-  /* A szabályok az időszak legalacsonyabb készenlétét nézik. Check-in nélkül a
-     motor korlátozza a pontszámot (recovery.js → NO_CHECKIN_CAP): az hiányzó
+  /* A szabályok az időszak legalacsonyabb készenlétét nézik. Hiányzó
+     válaszoknál a motor korlátozza a pontszámot (recovery.js → NO_CHECKIN_CAP): az hiányzó
      adat, nem alacsony készenlét, és nem indíthat el egy szabályt. */
-  const readiness = report.checkin.present ? report.overall : null;
+  const measured = report.checkin.present && !report.cappedByMissing;
+  const readiness = measured ? report.overall : null;
   if (!tagProgramWorkout(userId, workout.id, state.cycle, pos, readiness)) return;
   const next = pos + 1;
   setProgramPos(userId, plan.id, next);

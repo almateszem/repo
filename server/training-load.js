@@ -319,7 +319,7 @@ export function buildNoveltyIndex(workouts, todayKey, catalog, historyStartKey =
 /** Elgépelt súly: a gyakorlat szokásos (medián) csúcssúlyának ennyiszerese
     fölött, ha legalább MIN_TYPO_SESSIONS alkalom van mihez mérni. Egy 80 helyett
     800 kg-os sor a 28 napos átlagon át hetekig javította a készenlétet. */
-const TYPO_FACTOR = 3;
+export const TYPO_FACTOR = 3;
 const MIN_TYPO_SESSIONS = 3;
 
 /** normalizált gyakorlatnév → a szokásos csúcssúly az ablakban (kg). */
@@ -450,9 +450,13 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
       let recordSetLoad = null; // a best1RM-et hozó szett terhelése
       let doneSets = 0;
 
+      /* A TELJES terheléshez mérünk: húzódzkodásnál a +5 → +20 kg nem
+         négyszeres, hanem 85 → 100 kg. */
       const usual = usualTop.get(normalizeName(exercise.name));
+      const typoLimit =
+        usual === undefined ? Infinity : (usual + baseLoad) * TYPO_FACTOR - baseLoad;
       for (const rawSet of exercise.sets ?? []) {
-        const typo = usual !== undefined && (num(rawSet?.weight) ?? 0) > usual * TYPO_FACTOR;
+        const typo = (num(rawSet?.weight) ?? 0) > typoLimit;
         const set = typo ? { ...rawSet, weight: usual } : rawSet;
         if (typo && rawSet.done && !suspectWeights.some((s) => s.name === exercise.name)) {
           suspectWeights.push({ name: exercise.name, weight: num(rawSet.weight) });

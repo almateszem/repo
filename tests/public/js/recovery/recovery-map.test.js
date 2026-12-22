@@ -246,9 +246,24 @@ test('dashboardQuote: az Áttekintő a Regenerációra utal, nem „lent"-re', (
 });
 
 test('mai check-in nélkül a korlátozott pontszám nem „fáradt vagy"', () => {
-  const text = 'Töltsd ki a mai check-int — enélkül csak a naplódból becslünk.';
-  assert.equal(verdictText({ overall: 65, checkin: { present: false } }), text);
-  assert.equal(dashboardQuote({ readiness: 65, checkinPresent: false }).join(' '), text);
+  const text = 'Töltsd ki a teljes mai check-int — enélkül a pontszám csak becslés.';
+  assert.equal(verdictText({ overall: 65, cappedByMissing: true }), text);
+  assert.equal(dashboardQuote({ readiness: 65, cappedByMissing: true }).join(' '), text);
   assert.match(verdictText({ overall: 65, checkin: { present: true } }), /Fáradt vagy/);
+  assert.match(
+    verdictText({ overall: 58, checkin: { present: false } }),
+    /Fáradt vagy/,
+    'a naplóból jövő fáradtság valódi',
+  );
   assert.match(verdictText({ overall: 40, checkin: { present: false } }), /pihenést kér/);
+});
+
+test('kimerült idegrendszernél nem „rendben vagy", kevesebb szettnél nem „készen állsz"', () => {
+  for (const overall of [70, 90]) {
+    assert.match(
+      verdictText(report(overall, { cns: 10, verdicts: [] })),
+      /idegrendszered kimerült/,
+    );
+  }
+  assert.doesNotMatch(verdictText(report(88, { cns: 85, verdicts: ['volume'] })), /Készen állsz/);
 });

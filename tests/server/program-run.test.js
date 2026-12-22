@@ -325,6 +325,7 @@ test('készenlét-szabály: a kihagyott check-in hiányzó adat, nem alacsony k�
     return run.programTemplate(uid, db.getPlan(uid, plan.id), D(2)).source;
   };
   assert.equal(sourceAfter(null), 'program');
+  assert.equal(sourceAfter({ mood: 4 }), 'program', 'a szinte üres check-in sem');
   const tired = { sleepHours: 5, sleepQuality: 2, energy: 1, stress: 5, mood: 2 };
   assert.equal(sourceAfter(tired), 'program-mid');
 });

@@ -111,6 +111,8 @@ const KEYWORD_MAP = [
   [/pistol/, { quads: 0.6, glutes: 0.3, core: 0.1 }],
   [/hack.?gug+ol|elso.?gug+ol|front.?squat/, { quads: 0.6, glutes: 0.2, core: 0.2 }],
   [/gug+ol|squat/, { quads: 0.55, glutes: 0.25, core: 0.2 }],
+  // A vádli a lábtoló ELŐTT: a „Vádliemelés lábtológépen" vádli.
+  [/vadli|calf|labujjhegy/, { calves: 1 }],
   [/labtol|leg.?press|lab.?nyomas/, { quads: 0.7, glutes: 0.3 }],
   [
     /csipo.?tolas|hip.?th?rust|far.?hid|glute.?bridge/,
@@ -120,7 +122,6 @@ const KEYWORD_MAP = [
   // elé kell, különben az nyerné el — ezek combhajlítás-változatok, nem kar.
   [/comb.?hajlit|leg.?curl|labhajlit|ham.?curl|hamstring.?curl|nordic/, { hamstrings: 1 }],
   [/comb.?nyujt|combfeszit|leg.?extension|labnyujt/, { quads: 1 }],
-  [/vadli|calf|labujjhegy/, { calves: 1 }],
 
   // — Súlyemelő mozgások —
   [/\bclean\b|\bsnatch\b/, { hamstrings: 0.25, glutes: 0.25, quads: 0.2, traps: 0.2, back: 0.1 }],

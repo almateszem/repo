@@ -560,12 +560,20 @@ export function getAdviceReduced(userId, today) {
   return marked?.date === today ? marked.names : [];
 }
 
+/** A kihagyás miatt elfogadott könnyebb súlyok (normalizált név → kg). A
+    napváltást túlélik: a kihagyás oka másnap is fennáll (session-advice.js). */
+export function getLayoffWeights(userId) {
+  const row = db.prepare('SELECT advice_reduced FROM workout_draft WHERE user_id = ?').get(userId);
+  return (row?.advice_reduced && JSON.parse(row.advice_reduced).layoffWeights) || {};
+}
+
 /** A ma csökkentett gyakorlatok feljegyzése a meglévő piszkozatra; a nap
     korábbi jelölései megmaradnak. */
-export function markAdviceReduced(userId, today, names) {
+export function markAdviceReduced(userId, today, names, layoffWeights = {}) {
   const all = [...new Set([...getAdviceReduced(userId, today), ...names])];
+  const layoffs = { ...getLayoffWeights(userId), ...layoffWeights };
   db.prepare('UPDATE workout_draft SET advice_reduced = ? WHERE user_id = ?').run(
-    JSON.stringify({ date: today, names: all }),
+    JSON.stringify({ date: today, names: all, layoffWeights: layoffs }),
     userId,
   );
 }
