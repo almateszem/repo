@@ -31,7 +31,46 @@ export const DB_PATH =
    Ld. TEENDOK.txt → ÜZEMELTETÉS, és a README „Élesítés" szakasza. */
 export const dbExisted = existsSync(DB_PATH);
 
-export const db = new DatabaseSync(DB_PATH);
+/* ---- Az undefined paraméter mindig hiba ----
+   A Node 26 az undefined-ot csendben NULL-ként köti be; a 22-es és a 24-es még
+   hibát dobott. A NULL itt veszélyes: ahol a user_id INTEGER PRIMARY KEY
+   (workout_draft, water_goals), az SQLite azonosítót oszt ki a helyére, és egy
+   lemaradt userId más felhasználó sorába írna. Aki NULL-t akar, null-t adjon.
+   Teszt: undefined-binding.test.js. */
+const EXECUTE_METHODS = ['get', 'all', 'run', 'iterate'];
+
+function assertNoUndefined(params) {
+  params.forEach((param, index) => {
+    if (param === undefined) {
+      throw new TypeError(`undefined cannot be bound to SQLite parameter ${index + 1}.`);
+    }
+    // Névvel kötött paraméterek: az első argumentum egy { név: érték } objektum
+    if (index > 0 || param === null || typeof param !== 'object' || ArrayBuffer.isView(param)) {
+      return;
+    }
+    for (const [name, value] of Object.entries(param)) {
+      if (value === undefined) {
+        throw new TypeError(`undefined cannot be bound to SQLite parameter '${name}'.`);
+      }
+    }
+  });
+}
+
+class StrictDatabase extends DatabaseSync {
+  prepare(...args) {
+    const statement = super.prepare(...args);
+    for (const method of EXECUTE_METHODS) {
+      const execute = statement[method];
+      statement[method] = (...params) => {
+        assertNoUndefined(params);
+        return execute.apply(statement, params);
+      };
+    }
+    return statement;
+  }
+}
+
+export const db = new StrictDatabase(DB_PATH);
 
 /* ---- Naplózási mód ----
    WAL: az olvasók nem blokkolják az írót és fordítva — a piszkozat-autosave

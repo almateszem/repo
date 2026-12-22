@@ -296,7 +296,7 @@ test('ismeretlen fiók azonosítójára üres eredmény jön, nem más adata', (
 
 test('hiányzó userId HIBÁT dob — nem ad vissza csendben idegen adatot', () => {
   // Ha egy végpontról valaha lemaradna a userId, azt azonnal lássuk: a
-  // node:sqlite nem tud undefined-ot paraméterként kötni, és dob. Ez sokkal
+  // db/connection.js nem enged undefined-ot paraméterként kötni, és dob. Ez sokkal
   // jobb, mint némán üres (vagy rosszabb: valaki más) adatot adni — a hívó
   // 500-at kap, ami kiderül, nem pedig egy csendes adatszivárgás.
   for (const call of [
