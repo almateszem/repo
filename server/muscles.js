@@ -108,37 +108,45 @@ const KEYWORD_MAP = [
     /felhuz|deadlift|huzas.?fold/,
     { hamstrings: 0.3, glutes: 0.25, lowerBack: 0.2, back: 0.15, core: 0.1 },
   ],
-  [/hack.?guggol|elso.?guggol|front.?squat/, { quads: 0.6, glutes: 0.2, core: 0.2 }],
-  [/guggol|squat/, { quads: 0.55, glutes: 0.25, core: 0.2 }],
-  [/labtolas|leg.?press|lab.?nyomas/, { quads: 0.7, glutes: 0.3 }],
+  [/pistol/, { quads: 0.6, glutes: 0.3, core: 0.1 }],
+  [/hack.?gug+ol|elso.?gug+ol|front.?squat/, { quads: 0.6, glutes: 0.2, core: 0.2 }],
+  [/gug+ol|squat/, { quads: 0.55, glutes: 0.25, core: 0.2 }],
+  [/labtol|leg.?press|lab.?nyomas/, { quads: 0.7, glutes: 0.3 }],
   [
-    /csipo.?tolas|hip.?thrust|far.?hid|glute.?bridge/,
+    /csipo.?tolas|hip.?th?rust|far.?hid|glute.?bridge/,
     { glutes: 0.7, hamstrings: 0.25, core: 0.05 },
   ],
   // A hamstring/nordic/glute ham curl a lenti általános `\bcurl` bicepsz-minta
   // elé kell, különben az nyerné el — ezek combhajlítás-változatok, nem kar.
   [/comb.?hajlit|leg.?curl|labhajlit|ham.?curl|hamstring.?curl|nordic/, { hamstrings: 1 }],
-  [/comb.?nyujt|leg.?extension|labnyujt/, { quads: 1 }],
+  [/comb.?nyujt|combfeszit|leg.?extension|labnyujt/, { quads: 1 }],
   [/vadli|calf|labujjhegy/, { calves: 1 }],
+
+  // — Súlyemelő mozgások —
+  [/\bclean\b|\bsnatch\b/, { hamstrings: 0.25, glutes: 0.25, quads: 0.2, traps: 0.2, back: 0.1 }],
 
   // — Mell —
   [/ferde.?fekvenyom|incline/, { chest: 0.65, shoulders: 0.2, triceps: 0.15 }],
-  [/fekvenyom|bench|mellnyomas|mell.?nyomas/, { chest: 0.6, triceps: 0.25, shoulders: 0.15 }],
+  [
+    /fekve.?nyom|bench|mell.?nyomas|mell.?gep|chest.?press/,
+    { chest: 0.6, triceps: 0.25, shoulders: 0.15 },
+  ],
   [/tolodzk|dip/, { chest: 0.5, triceps: 0.35, shoulders: 0.15 }],
   [/tarogat|tarazas|\bfly|keresztez|butterfly|pillango/, { chest: 0.9, shoulders: 0.1 }],
   [/fekvotamasz|push.?up/, { chest: 0.55, triceps: 0.25, shoulders: 0.15, core: 0.05 }],
 
   // — Hát —
+  [/muscle.?up/, { back: 0.5, biceps: 0.2, chest: 0.15, triceps: 0.15 }],
   [/huzodzk|pull.?up|chin.?up/, { back: 0.7, biceps: 0.25, core: 0.05 }],
-  [/lehuzas|lat.?pulldown/, { back: 0.75, biceps: 0.25 }],
+  [/lehuzas|lat.?pulldown|\blat.?huz/, { back: 0.75, biceps: 0.25 }],
   // A „row" csak szó elején: különben a „throw" és a „narrow" is evezés lenne
   [/evezes|\brow|hajolt/, { back: 0.7, biceps: 0.2, shoulders: 0.1 }],
   [/pulover|pullover/, { back: 0.7, chest: 0.2, triceps: 0.1 }],
-  [/hiperextenzio|hyperextension|torok?emel/, { lowerBack: 0.4, hamstrings: 0.3, glutes: 0.3 }],
+  [/hiperextenzio|\bhyper|torok?emel/, { lowerBack: 0.4, hamstrings: 0.3, glutes: 0.3 }],
 
   // — Váll —
   [
-    /arnold|vallbol.?nyom|vall.?nyom|overhead.?press|katonai/,
+    /arnold|vallbol.?nyom|vall.?nyom|overhead.?press|\bohp\b|military|katonai/,
     { shoulders: 0.65, triceps: 0.25, core: 0.1 },
   ],
   [/oldalemel|lateral.?raise/, { shoulders: 1 }],
@@ -253,12 +261,18 @@ export function resolveExerciseLoad(name, catalog = []) {
   return {}; // ismeretlen — csak az általános terhelésbe és a CNS-be számít
 }
 
+/** Nevük alapján alapgyakorlatnak tűnnek, de könnyű vagy izolációs mozgások:
+    a „Felhúzás állig" (upright row) a felhúzás, a sissy squat a guggolás
+    felárát kapta. */
+const NOT_AXIAL = /felhuzas.?allig|upright.?row|sissy|nyujtas|vadli/;
+
 /** Igaz, ha a gyakorlat axiálisan terhelt, nagy összetett emelés (guggolás,
     felhúzás, állva végzett nyomás, fekvenyomás). Ezek viselik a legnagyobb
     idegrendszeri költséget, ezért a CNS-becslés külön kezeli őket. */
 export function isAxialLift(name) {
   const normalized = normalizeName(name);
-  return /guggol|squat|felhuz|deadlift|roman|rdl|fekvenyom|bench|vallbol.?nyom|overhead.?press|katonai/.test(
+  if (NOT_AXIAL.test(normalized)) return false;
+  return /gug+ol|squat|felhuz|deadlift|roman|rdl|fekvenyom|bench|vallbol.?nyom|overhead.?press|\bohp\b|military|push.?press|katonai|rack.?pull|jo reggelt|good.?morning/.test(
     normalized,
   );
 }

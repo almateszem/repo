@@ -202,6 +202,7 @@ async function setupCheckinWizard() {
       hooks.applyCheckinSaved?.(checkin, readiness);
       renderDashboard().catch((err) => console.error('Áttekintő frissítési hiba:', err));
 
+      pending.textContent = 'Mentve — ennyi válaszból még nem számolunk készenlétet.';
       renderReadiness(step, readiness.overall, { animate: true });
       setDoneState(btn, 'done');
       showToast('Check-in mentve');

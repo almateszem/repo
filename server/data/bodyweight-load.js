@@ -30,6 +30,8 @@
  *     lehetne becsülni.
  */
 
+import { normalizeName } from '../muscles.js';
+
 /** Gyakorlat → a testsúly dolgozó izmokra eső hányada. */
 export const bodyweightFactors = {
   /* Függesztett gyakorlatok: a teljes testsúly a karon és a háton van. */
@@ -55,6 +57,35 @@ export const bodyweightFactors = {
    `toString`) is igazat adna, és a terhelés NaN lenne. */
 const factorOf = (exercise) =>
   Object.hasOwn(bodyweightFactors, exercise) ? bodyweightFactors[exercise] : 0;
+
+/* ---- A készenlét-motor alapterhelése ----
+   A motornak nem pontos rekord kell, hanem az, hogy a testsúlyos munka ne
+   tűnjön el: itt az írásmód („huzodzkodas") és a katalógus változatai („Íjász
+   húzódzkodás") is számítanak. A REKORDOK szándékosan a fenti, pontos táblából
+   élnek — ha ezt vennék át, a már tárolt csúcsokat is újra kellene számolni. */
+const normalizedFactors = new Map(
+  Object.entries(bodyweightFactors).map(([name, factor]) => [normalizeName(name), factor]),
+);
+/** Ahol a gép, a szalag vagy a testhelyzet leveszi a testsúly egy részét, és
+    ahol csak a lapocka mozog: nincs egy szám, ami igaz. */
+const PARTIAL_BODYWEIGHT =
+  /segitett|assisted|gumiszalag|gepi|kabel|\bfali|terdel|lapocka|scap|padon|pados|padlon|labda|konyok|forditott tolodzk|nyujtas/;
+const VARIANT_FACTORS = [
+  [/huzodzk|pull.?up|chin.?up|muscle.?up|izom fel/, 1],
+  [/tolodzk|\bdips?\b/, 1],
+  [/fekvotamasz|push.?up/, 0.65],
+];
+
+/** A gyakorlat testsúlyból jövő alapterhelése (kg) a készenlét-motornak; nem
+    testsúlyos gyakorlatnál 0. */
+export function engineBaseLoad(exercise, bodyweight) {
+  if (!(bodyweight > 0)) return 0;
+  const name = normalizeName(exercise);
+  const exact = normalizedFactors.get(name);
+  if (exact !== undefined) return bodyweight * exact;
+  if (PARTIAL_BODYWEIGHT.test(name)) return 0;
+  return bodyweight * (VARIANT_FACTORS.find(([pattern]) => pattern.test(name))?.[1] ?? 0);
+}
 
 export const isBodyweightExercise = (exercise) => factorOf(exercise) > 0;
 

@@ -103,6 +103,11 @@ const COMPONENT_LABELS = {
    tartományba a napot. Ugyanaz a 40, mint a nagyon rossz közérzetnél. */
 const SUBJECTIVE_FLOOR = { maxEnergy: 2, minStress: 4, cap: 40 };
 
+/** Ennyi összsúlyú jelen lévő komponens kell a pontszámhoz. Enélkül egyetlen
+    „energia: 5" válaszból 100 lett. A napló önmagában (izom + terhelés) épp
+    eléri; check-inből legalább két-három válasz kell. */
+const MIN_EVIDENCE_WEIGHT = 0.3;
+
 /* Alváshiány: 6 óra alatt óránként 15 ponttal szorosabb korlát (5 óra: 70,
    4 óra: 55), 3 óránál és az alatt 40. A súlyozott átlag ezt elmosta: 0 óra
    alvással is 67 jött ki. `dayLimitHours` óránál a mai edzésre is visszahat. */
@@ -122,6 +127,8 @@ const LOAD_WINDOW_DAYS = 14; // ennyi nap terhelését összegezzük
     legalább ennyi valódi edzésnap (a korábbi „5 nap előzmény" párja). */
 const CONFIDENT_CHECKINS = 7;
 const MEDIUM_CONFIDENCE_TRAINING_DAYS = 2;
+/** Legfeljebb ennyi hiányzó gyors-mező mellett lehet „közepes" a megbízhatóság. */
+const MAX_MISSING_FOR_MEDIUM = 2;
 
 /** Ennyi valódi edzésnap (terhelést hordozó nap a 28 napos ablakban) után a
     személyes referencia teljes súllyal számít; addig folytonosan keveredik az
@@ -533,7 +540,13 @@ export function computeReadiness({
     catalog,
     firstWorkoutDate ? dayKey(firstWorkoutDate) : null,
   );
-  const { byDay, exercises } = summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novelty);
+  const { byDay, exercises, suspectWeights, unrecognized } = summarizeWorkouts(
+    workouts,
+    todayKey,
+    catalog,
+    bodyWeight,
+    novelty,
+  );
   // A legrégebbi edzés kora már csak tájékoztató (meta); a referenciák súlyát
   // és a megbízhatóságot a valódi edzésnapok száma adja.
   const historyDays = byDay.size ? Math.max(...[...byDay.keys()]) + 1 : 0;
@@ -578,6 +591,9 @@ export function computeReadiness({
     muscleValues.length === 0
       ? null
       : (() => {
+          /* Napló nélkül csak a megjelölt izmokról tudunk: az átlaguk nem a
+             testé, ezért ott a legrosszabb dönt. */
+          if (!hasAnyWorkout) return Math.min(...muscleValues);
           const muscleAvg = mean(muscleValues);
           return clamp01(muscleAvg - 0.5 * (muscleAvg - Math.min(...muscleValues)));
         })();
@@ -617,14 +633,16 @@ export function computeReadiness({
 
   // — A súlyozott átlag CSAK a jelen lévő komponensekre. A hiányzók súlya
   //   automatikusan újraoszlik, mert a nevezőben sem szerepelnek.
-  let weightSum = 0;
-  let weighted = 0;
-  for (const [key, weight] of Object.entries(BASE_WEIGHTS)) {
-    if (scores[key] === null) continue;
-    weightSum += weight;
-    weighted += weight * scores[key];
+  /* Napló nélkül az izom-komponens csak lefelé húzhat: egy enyhe izomláz vagy
+     fájdalom jelzése korábban JAVÍTOTT a rossz napon, mert a jelzéstől az izom
+     „ismertté" vált, és jobb számmal lépett az átlagba. */
+  if (!hasAnyWorkout && scores.muscle !== null) {
+    const rest = weightedAverage({ ...scores, muscle: null });
+    if (rest.weightSum > 0 && scores.muscle > rest.average) scores.muscle = null;
   }
-  let overall = weightSum > 0 ? Math.round(100 * (weighted / weightSum)) : null;
+  const { weightSum, average } = weightedAverage(scores);
+  // A tűréshatár a lebegőpontos összegé (0.15 + 0.15 és társai).
+  let overall = weightSum >= MIN_EVIDENCE_WEIGHT - 1e-9 ? Math.round(100 * average) : null;
 
   const components = Object.entries(BASE_WEIGHTS).map(([key, weight]) => ({
     key,
@@ -641,7 +659,7 @@ export function computeReadiness({
      `caps` csak a TÉNYLEGES levágást írja ki). A mai edzés javaslata ebből
      dolgozik: a még rosszabb napon sem maradhat el. */
   const dayLimits = [];
-  if (overall !== null) {
+  {
     const generalPain = Math.max(
       num(pain.general) ?? 0,
       ...MUSCLE_KEYS.map((key) => num(pain[key]) ?? 0),
@@ -711,9 +729,18 @@ export function computeReadiness({
   const trainingDays = trainingDayCount(byDay);
   const missingTrainingDays = PERSONAL_REF_MIN_TRAINING_DAYS - trainingDays;
   const missingCheckins = CONFIDENT_CHECKINS - checkinCount;
+  const missing = checkin
+    ? QUICK_FIELDS.filter(([key]) => checkin[key] === null).map(([, label]) => label)
+    : QUICK_FIELDS.map(([, label]) => label);
   let confidence;
   let confidenceNote;
-  if (checkin && missingTrainingDays <= 0 && missingCheckins <= 0) {
+  if (checkin && missing.length > MAX_MISSING_FOR_MEDIUM) {
+    confidence = 'low';
+    confidenceNote = `Hiányos a mai check-in (${missing.join(', ')}) — a pontszám csak tájékoztató.`;
+  } else if (checkin && missingTrainingDays <= 0 && missingCheckins <= 0 && missing.length > 0) {
+    confidence = 'medium';
+    confidenceNote = `Pontosabb lenne a teljes mai check-innel — hiányzik: ${missing.join(', ')}.`;
+  } else if (checkin && missingTrainingDays <= 0 && missingCheckins <= 0) {
     confidence = 'high';
     confidenceNote = 'A saját előzményedhez mérve — megbízható becslés.';
   } else if (checkin && trainingDays >= MEDIUM_CONFIDENCE_TRAINING_DAYS) {
@@ -736,9 +763,15 @@ export function computeReadiness({
       'Nincs mai check-in — a pontszám csak az edzésnaplóra és a táplálkozásra épül.';
   }
 
-  const missing = checkin
-    ? QUICK_FIELDS.filter(([key]) => checkin[key] === null).map(([, label]) => label)
-    : QUICK_FIELDS.map(([, label]) => label);
+  // Amit a napló hibája miatt nem (vagy nem úgy) számoltunk, azt kimondjuk.
+  if (unrecognized.length > 0) {
+    if (confidence === 'high') confidence = 'medium';
+    confidenceNote += ` Nem ismertük fel: ${unrecognized.join(', ')} — az izomterhelése hiányzik a becslésből, válaszd inkább a listából.`;
+  }
+  if (suspectWeights.length > 0) {
+    const list = suspectWeights.map(({ name, weight }) => `${name} ${formatDecimal(weight)} kg`);
+    confidenceNote += ` Elgépelésnek tűnő súly: ${list.join(', ')} — a szokásossal számoltunk.`;
+  }
 
   return {
     date: today,
@@ -764,6 +797,7 @@ export function computeReadiness({
     caps,
     dayLimits,
     limiting,
+    unrecognized,
     // Az áttekintő „Regeneráció" kártyájának három sora — a mérésekből
     // képzett szöveg, nem demo-adat.
     recovery: {
@@ -785,6 +819,18 @@ export function computeReadiness({
     },
     meta: { historyDays, checkinCount, bodyWeight },
   };
+}
+
+/** A jelen lévő (nem null) komponensek súlyozott átlaga (0–1) és összsúlya. */
+function weightedAverage(scores) {
+  let weightSum = 0;
+  let weighted = 0;
+  for (const [key, weight] of Object.entries(BASE_WEIGHTS)) {
+    if (scores[key] === null) continue;
+    weightSum += weight;
+    weighted += weight * scores[key];
+  }
+  return { weightSum, average: weightSum > 0 ? weighted / weightSum : 0 };
 }
 
 /** 0–1 pontszám → négyfokú szöveges skála (a rosszabbtól a jobb felé). */

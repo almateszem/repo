@@ -5,9 +5,6 @@
  * olyan szabályokat, amiknek MINDIG igaznak kell lenniük (pl. a jobb alvás
  * nem ronthat a pontszámon). A véletlen rögzített magból jön, tehát minden
  * futás ugyanazokat az eseteket adja.
- *
- * A `todo` jelű szabályok ISMERT, még javítatlan hibák: lefutnak és látszanak,
- * de nem buktatják a teszteket. A javítás után a jelölést le kell venni.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -217,16 +214,5 @@ test('szabály: az izomláz súlya nem ugrik a 7. és a 8. nap között', () => 
   assert.ok(Math.abs(week - older) <= 10, `7 napja: ${week}, 8 napja: ${older}`);
 });
 
-/* ---- Ismert, még javítatlan hibák ---- */
-
-const UNKNOWN_GROUP = 'a jelzéstől az izom ismertté válik, és felhúzza az átlagot';
-test(
-  'szabály: a fájdalom jelzése nem javít (nincs napló)',
-  { todo: UNKNOWN_GROUP },
-  reportRule('pain', false),
-);
-test(
-  'szabály: az izomláz jelzése nem javít (nincs napló)',
-  { todo: UNKNOWN_GROUP },
-  reportRule('soreness', false),
-);
+test('szabály: a fájdalom jelzése nem javít (nincs napló)', reportRule('pain', false));
+test('szabály: az izomláz jelzése nem javít (nincs napló)', reportRule('soreness', false));

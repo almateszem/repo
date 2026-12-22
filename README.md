@@ -479,6 +479,13 @@ szét, mint bármelyik ki nem töltött mezőé.
   közérzet és az alacsony energia + magas stressz együttese 40-re — ezt egy
   súlyozott átlag elmosná. Sapkás napon a gyakorlat-ajánlás sem lehet jobb a
   napnál.
+- **Hiányos vagy hibás adat**: pontszám csak legalább 0.30 összsúlyú jelen lévő
+  komponensből van (a fájdalom tiltása enélkül is él); hiányos mai check-innel a
+  megbízhatóság nem lehet „magas". Napló nélkül az izom-komponens csak lefelé
+  húzhat. A szokásos csúcssúly háromszorosánál nagyobb súly elgépelésnek számít,
+  a motor a szokásossal számol. Az elmúlt hét fel nem ismert gyakorlatait a
+  riport kiírja. A testsúlyos gyakorlatok változatait a motor név alapján is
+  felismeri (`engineBaseLoad`), a rekordok továbbra is a pontos táblából élnek.
 - **Kihagyás**: ha a gyakorlat fő izma több mint 3 hete nem dolgozott, 10%-kal, 8
   héttől 20%-kal könnyebb súlyt javasol — a kipihent izom nem edzett izom.
 - **„Mi húz vissza"**: a riport `limiting` mezője a leggyengébb jelen lévő

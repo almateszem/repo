@@ -17,9 +17,9 @@ import {
 // A kardió fokozatainak CR-10 értéke: a szesszió-RPE terhelés bemenete.
 import { INTENSITY_LEVELS, DEFAULT_INTENSITY } from './logmode.js';
 // A saját testsúlyos gyakorlatok alapterhelése — ugyanaz, mint a PR-követésé.
-import { effectiveLoad } from './data/bodyweight-load.js';
+import { engineBaseLoad } from './data/bodyweight-load.js';
 import { dayKey, daysAgo, daysBetween } from './dates.js';
-import { clamp, num } from './numbers.js';
+import { clamp, median, num } from './numbers.js';
 import { epley1RM } from './one-rm.js';
 
 /* A terhelés-számítás paraméterei. Az ablakokat és a referencia-testsúlyt a
@@ -138,7 +138,7 @@ const typeStimulusFactor = (type) => (type in SET_TYPE_STIMULUS ? SET_TYPE_STIMU
     A tonnatömeg az össz-mechanikai munkát méri — ez jó proxy az általános
     fáradtságra és az idegrendszeri költségre.
     A `baseLoad` a saját testsúlyos gyakorlat alapterhelése (a testsúly hányada,
-    bodyweight-load.js → effectiveLoad); a beírt súly erre kerül rá, ahogy a
+    bodyweight-load.js → engineBaseLoad); a beírt súly erre kerül rá, ahogy a
     PR-követésnél is. Más gyakorlatnál 0. */
 function setLoad(set, baseLoad = 0) {
   if (!set?.done) return 0;
@@ -292,6 +292,34 @@ export function buildNoveltyIndex(workouts, todayKey, catalog, historyStartKey =
   return index;
 }
 
+/** Elgépelt súly: a gyakorlat szokásos (medián) csúcssúlyának ennyiszerese
+    fölött, ha legalább MIN_TYPO_SESSIONS alkalom van mihez mérni. Egy 80 helyett
+    800 kg-os sor a 28 napos átlagon át hetekig javította a készenlétet. */
+const TYPO_FACTOR = 3;
+const MIN_TYPO_SESSIONS = 3;
+
+/** normalizált gyakorlatnév → a szokásos csúcssúly az ablakban (kg). */
+function usualTopWeights(workouts, todayKey) {
+  const tops = new Map();
+  for (const workout of workouts) {
+    const ago = daysAgo(workout.date, todayKey);
+    if (!Number.isFinite(ago) || ago < 0 || ago >= CHRONIC_WINDOW_DAYS) continue;
+    for (const exercise of workout.exercises ?? []) {
+      if (exercise.logMode === 'duration') continue;
+      const weights = (exercise.sets ?? []).filter((s) => s?.done).map((s) => num(s.weight) ?? 0);
+      const top = Math.max(0, ...weights);
+      if (top === 0) continue;
+      const key = normalizeName(exercise.name);
+      tops.set(key, [...(tops.get(key) ?? []), top]);
+    }
+  }
+  return new Map(
+    [...tops]
+      .filter(([, list]) => list.length >= MIN_TYPO_SESSIONS)
+      .map(([k, l]) => [k, median(l)]),
+  );
+}
+
 /** Hány napja kapott utoljára érdemi részesedésű munkát egy izomcsoport, a
     TELJES kapott naplóból (nem csak a 28 napos ablakból). Aki nincs benne, azt
     sosem edzették — ott nincs miről kihagyást mondani. */
@@ -323,6 +351,9 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
      összefésülése: a „Fekvenyomás" és a „fekvenyomas" egy ajánlás. A
      megjelenített név a katalógusbeli alak, ennek híján az első látott. */
   const exercises = new Map();
+  const usualTop = usualTopWeights(workouts, todayKey);
+  const suspectWeights = []; // { name, weight }: elgépelésnek tűnő, a szokásosra cserélt súlyok
+  const unrecognized = new Set(); // friss gyakorlatok, amikhez nem tudunk izmot kötni
   const catalogNames = new Map(
     (Array.isArray(catalog) ? catalog : [])
       .filter((item) => item?.name)
@@ -372,7 +403,7 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
          alapterhelés, amivel a PR-követés is számol (a legutolsó testsúllyal;
          más gyakorlatnál 0). Enélkül a tisztán testsúlyos edzés tonnája, CNS-e
          és 1RM-je nulla volt. */
-      const baseLoad = effectiveLoad(exercise.name, 0, bodyWeight);
+      const baseLoad = engineBaseLoad(exercise.name, bodyWeight);
       let exerciseLoad = 0;
       let exerciseStimulus = 0;
       let exerciseSlow = 0;
@@ -380,7 +411,13 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
       let recordSetLoad = null; // a best1RM-et hozó szett terhelése
       let doneSets = 0;
 
-      for (const set of exercise.sets ?? []) {
+      const usual = usualTop.get(normalizeName(exercise.name));
+      for (const rawSet of exercise.sets ?? []) {
+        const typo = usual !== undefined && (num(rawSet?.weight) ?? 0) > usual * TYPO_FACTOR;
+        const set = typo ? { ...rawSet, weight: usual } : rawSet;
+        if (typo && rawSet.done && !suspectWeights.some((s) => s.name === exercise.name)) {
+          suspectWeights.push({ name: exercise.name, weight: num(rawSet.weight) });
+        }
         // Az izomkárosodás szett-típusonként eltérően számít (a bemelegítő
         // nullát ad) — a TONNATÖMEG viszont a bemelegítésé is valódi elvégzett
         // munka, ezért a szisztémás terhelés és a CNS minden teljesített
@@ -426,6 +463,14 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
         );
       }
 
+      if (
+        exerciseStimulus > 0 &&
+        ago <= MUSCLE_WINDOW_DAYS &&
+        Object.keys(muscleLoad).length === 0
+      ) {
+        unrecognized.add(exercise.name);
+      }
+
       bucket.load += exerciseLoad;
       const eccentric = eccentricClass(exercise.name);
       const groupNovelty = workoutNovelty[exerciseIndex] ?? {};
@@ -457,7 +502,7 @@ export function summarizeWorkouts(workouts, todayKey, catalog, bodyWeight, novel
     }
   }
 
-  return { byDay, exercises };
+  return { byDay, exercises, suspectWeights, unrecognized: [...unrecognized] };
 }
 
 /** Exponenciálisan csillapított összeg: Σ érték_d × e^(−d/τ) az ablakon belül. */

@@ -236,7 +236,8 @@ test('részleges check-in — a pontszám kiszámolódik, a hiányzók jelölve'
 });
 
 test('check-in nélkül is ad pontszámot, de jelzi a hiányt', () => {
-  const report = run();
+  assert.equal(run().overall, null, 'a táplálkozás egymagában kevés a pontszámhoz');
+  const report = run({ workouts: [workout(2, 'Láb', HARD_LEG_DAY)] });
   assert.equal(report.checkin.present, false);
   assert.ok(report.overall !== null, 'az edzésnaplóból és a táplálkozásból számol');
   assert.equal(report.confidence, 'low');
