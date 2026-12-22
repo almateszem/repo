@@ -184,6 +184,7 @@ function athleteCard(athlete, today, viewerId, unread = 0) {
       checkins,
       weightLog,
       readiness: readiness.overall,
+      cns: readiness.cns.readiness,
       confidence: readiness.confidence,
       streak: streakFromDates(workoutDates, today),
       lastMessage: lastMessage && { ...lastMessage, mine: lastMessage.senderId === viewerId },

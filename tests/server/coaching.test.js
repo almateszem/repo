@@ -765,3 +765,19 @@ test('a testsúlyos PR-sor a testsúllyal számol és így is írja ki', () => {
   });
   assert.ok(plain.includes('Új PR: Húzódzkodás testsúly × 12 — tegnap'), plain.join(' | '));
 });
+
+test('kimerült idegrendszer: jó pontszám mellett is jelzés az edzőnek', () => {
+  const alert = (changes) =>
+    athleteAlert({
+      missed: 0,
+      daysSinceWorkout: 0,
+      readiness: 70,
+      daysSinceCheckin: 0,
+      ...changes,
+    });
+  assert.equal(alert({ cns: 0 }), 'kimerült idegrendszer (0%)');
+  assert.equal(alert({ cns: 29 }), 'kimerült idegrendszer (29%)');
+  assert.equal(alert({ cns: 30 }), null, 'a küszöbön még nincs jelzés');
+  assert.equal(alert({ cns: null }), null, 'edzésnapló nélkül nincs mit jelezni');
+  assert.equal(alert({ readiness: 40, cns: 10 }), 'készenlét 40% · kimerült idegrendszer (10%)');
+});

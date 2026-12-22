@@ -97,7 +97,7 @@ export const LOW_MUSCLE_READINESS = 70;
 /** E alatt nagyobb levételt (pl. 5-ös izomláz, bukásig vitt munka másnapja). */
 const VERY_LOW_MUSCLE = 55;
 /** Ez alatti idegrendszeri készenlétnél a nehéz alapgyakorlat könnyebb. */
-const LOW_CNS = 30; // a felület ugyanitt mondja: „ma nem javasolt nehéz emelés"
+export const LOW_CNS = 30; // a felület ugyanitt mondja: „ma nem javasolt nehéz emelés"
 /** Ez alatti összpontszámnál („a tested pihenést kér") a súly is könnyebb. */
 const LOW_OVERALL = 55;
 const REDUCE_HARD = 0.15;

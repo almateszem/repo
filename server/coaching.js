@@ -31,6 +31,7 @@ import { formatDecimal } from './numbers.js';
 import { cycleDayAt, dayEntry } from './plan-week.js';
 import { bestCompletedSet, weightOnDate } from './records.js';
 import { effectiveLoad } from './data/bodyweight-load.js';
+import { LOW_CNS } from './exercise-advice.js';
 
 /** A terv-követés ablaka: 4 teljes hét, a MAI napot nem beleszámítva — a ma
     még hátralévő edzés nem számítható elmaradásnak. */
@@ -358,8 +359,13 @@ export const athleteRating = (readiness) =>
 /**
  * A kártya állapot-sora. Legfeljebb KÉT ok kerül bele, súlyosság szerint:
  * a kihagyott edzés a legbeszédesebb, utána a teljes leállás, a gyenge
- * készenlét, végül a hiányzó check-in. A terv-követés szándékosan nem riaszt. Ha nincs ok, null — ilyenkor a
- * felület „minden rendben"-t mutat.
+ * készenlét, a kimerült idegrendszer, végül a hiányzó check-in. A terv-követés
+ * szándékosan nem riaszt. Ha nincs ok, null — ilyenkor a felület „minden
+ * rendben"-t mutat.
+ *
+ * Az idegrendszer azért külön ok, mert a jó alvás és közérzet mellett a
+ * készenlét a küszöb fölött maradhat, miközben a sportoló a saját lapján már
+ * azt olvassa, hogy ma nem javasolt nehéz emelés.
  *
  * A HIÁNYZÓ adat csak akkor riasztás, ha már lett volna ideje meglenni: az
  * `activeDays` (hány napja van egyáltalán naplózott adata) ezt méri. Enélkül
@@ -370,6 +376,7 @@ export function athleteAlert({
   missed,
   daysSinceWorkout,
   readiness,
+  cns = null,
   daysSinceCheckin,
   activeDays = 0,
 }) {
@@ -384,6 +391,9 @@ export function athleteAlert({
   // A hiányzó készenlét nem alacsony készenlét — arról a check-in sor szól
   if (readiness !== null && readiness !== undefined && readiness < LOW_READINESS) {
     reasons.push(`készenlét ${Math.round(readiness)}%`);
+  }
+  if (cns !== null && cns < LOW_CNS) {
+    reasons.push(`kimerült idegrendszer (${Math.round(cns)}%)`);
   }
   if (daysSinceCheckin === null) {
     if (activeDays >= STALE_CHECKIN_DAYS) reasons.push('nincs kitöltött check-in');
@@ -480,6 +490,7 @@ export function buildAthleteCard({
   checkins,
   weightLog,
   readiness,
+  cns = null,
   confidence = null,
   streak,
   lastMessage,
@@ -547,6 +558,7 @@ export function buildAthleteCard({
       missed: week.missed,
       daysSinceWorkout: daysSince(lastWorkoutDate),
       readiness,
+      cns,
       daysSinceCheckin: daysSince(lastCheckin?.date),
       activeDays,
     }),
