@@ -185,6 +185,38 @@ const reportRule = (field, logged) => () =>
 
 test('szabály: a fájdalom jelzése nem javít (van napló)', reportRule('pain', true));
 
+test('szabály: az izomláz jelzése nem javít (van napló)', reportRule('soreness', true));
+
+test('szabály: egy plusz mai edzés nem javít', () => {
+  checkRule({
+    applies: ({ workouts }) => workouts.length > 0,
+    check: (day, random) =>
+      assertNotHigher(
+        run({ ...day, workouts: [...day.workouts, randomWorkout(random, 0)] }),
+        day.report,
+        day,
+        'plusz edzés',
+      ),
+  });
+});
+
+/* Egy jelentéktelen terhelés nem gyengítheti a bemondott izomlázat. Korábban
+   bármilyen kicsi terheléstől a modell 60%-os súlyt kapott: 0-ról 60-ra ugrott. */
+const chestAfterOneSet = (ago) => {
+  const checkin = { date: TODAY, energy: 4, stress: 2, soreness: { chest: 10 } };
+  const sets = [{ reps: 5, weight: 20, rpe: 6, type: 'work', done: true }];
+  const workouts = [{ date: shiftDate(TODAY, -ago), exercises: [{ name: 'Fekvenyomás', sets }] }];
+  return run({ checkin, workouts }).muscles.find((m) => m.key === 'chest').readiness;
+};
+test('szabály: egy mai szett nem frissíti fel az izomlázas izmot', () => {
+  const [today, old] = [chestAfterOneSet(0), chestAfterOneSet(20)];
+  assert.ok(today <= old, `mai szettel: ${today}, régi szettel: ${old}`);
+});
+test('szabály: az izomláz súlya nem ugrik a 7. és a 8. nap között', () => {
+  const [week, older] = [chestAfterOneSet(7), chestAfterOneSet(8)];
+  assert.ok(Math.abs(week - older) <= 10, `7 napja: ${week}, 8 napja: ${older}`);
+});
+
 /* ---- Ismert, még javítatlan hibák ---- */
 
 const UNKNOWN_GROUP = 'a jelzéstől az izom ismertté válik, és felhúzza az átlagot';
@@ -198,26 +230,3 @@ test(
   { todo: UNKNOWN_GROUP },
   reportRule('soreness', false),
 );
-test(
-  'szabály: az izomláz jelzése nem javít (van napló)',
-  { todo: 'az enyhe izomláz a modellnél jobb értéket keverhet be' },
-  reportRule('soreness', true),
-);
-
-/* Egy közös ok, két tünet: amint bármilyen kicsi terhelés van a csoporton, a
-   modell 60%-os súlyt kap, és a bemondott izomláz szava ugrásszerűen gyengül. */
-const TINY_LOAD = 'a legkisebb terheléstől is 60%-os súlyt kap a modell';
-const chestAfterOneSet = (ago) => {
-  const checkin = { date: TODAY, energy: 4, stress: 2, soreness: { chest: 10 } };
-  const sets = [{ reps: 5, weight: 20, rpe: 6, type: 'work', done: true }];
-  const workouts = [{ date: shiftDate(TODAY, -ago), exercises: [{ name: 'Fekvenyomás', sets }] }];
-  return run({ checkin, workouts }).muscles.find((m) => m.key === 'chest').readiness;
-};
-test('szabály: egy mai szett nem frissíti fel az izomlázas izmot', { todo: TINY_LOAD }, () => {
-  const [today, old] = [chestAfterOneSet(0), chestAfterOneSet(20)];
-  assert.ok(today <= old, `mai szettel: ${today}, régi szettel: ${old}`);
-});
-test('szabály: az izomláz súlya nem ugrik a 7. és a 8. nap között', { todo: TINY_LOAD }, () => {
-  const [week, older] = [chestAfterOneSet(7), chestAfterOneSet(8)];
-  assert.ok(Math.abs(week - older) <= 10, `7 napja: ${week}, 8 napja: ${older}`);
-});

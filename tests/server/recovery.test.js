@@ -399,18 +399,14 @@ test('mind a tizenkét izomcsoportra ad értéket', () => {
 test('a szubjektív izomláz lehúzza a csoport pontszámát', () => {
   const sore = fullCheckin({ soreness: { chest: 10 } });
 
-  /* A keverés súlya attól függ, TUD-E mondani valamit a modell.
-     Ha van naplózott terhelés a csoporton, a modell dominál (0.6 / 0.4). */
+  // Naplózott terhelés mellett a modell és az érzet közül a ROSSZABB dönt.
   const withLoad = run({
     checkins: [sore],
     workouts: [workout(1, 'Mell', [exercise('Fekvenyomás', [set(8, 80), set(8, 80), set(8, 80)])])],
   });
   const chestBlend = withLoad.muscles.find((m) => m.key === 'chest');
-  assert.ok(
-    chestBlend.readiness < 70,
-    `erős izomláz mellett a mell nem lehet friss (kapott: ${chestBlend.readiness}%)`,
-  );
-  assert.equal(chestBlend.source, 'blend', 'a modell és az érzet keverékéből jött');
+  assert.equal(chestBlend.readiness, 0, 'a naplózott terhelés nem tompítja a maximális izomlázat');
+  assert.equal(chestBlend.source, 'blend', 'a modell és az érzet együtt adta');
 
   /* Ha NINCS naplózott terhelés a csoporton, a modell „100% friss" válasza
      nem tudás, hanem az információ HIÁNYA — ilyenkor nem nyomhatja el a
@@ -422,6 +418,16 @@ test('a szubjektív izomláz lehúzza a csoport pontszámát', () => {
   assert.equal(chestReported.readiness, 0, 'a maximális izomláz nem tompul 60%-ra');
 
   assert.equal(reportedOnly.muscles.find((m) => m.key === 'back').source, 'model');
+});
+
+test('az enyhe izomláz nem emeli a fáradt izom pontszámát', () => {
+  const workouts = [workout(0, 'Láb', HARD_LEG_DAY)];
+  const quadsOf = (soreness) =>
+    run({ checkins: [fullCheckin({ soreness })], workouts }).muscles.find((m) => m.key === 'quads')
+      .readiness;
+  const modelled = quadsOf({});
+  assert.ok(modelled < 90, `a lábnap fáraszt (kapott: ${modelled}%)`);
+  assert.equal(quadsOf({ quads: 1 }), modelled);
 });
 
 test('a soft-min átlag miatt egyetlen tönkrement csoport is látszik az összesítőn', () => {

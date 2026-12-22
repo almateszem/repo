@@ -326,23 +326,19 @@ function muscleReadiness({ byDay, checkin, refWeight, hasAnyWorkout }) {
     );
     const modelled = 100 * (1 - clamp01(damage / (base * MUSCLE_REF_MULT)));
 
-    /* Szubjektív izomláz (0–10) bekeverése, ha a check-inben megadta.
+    /* Szubjektív izomláz (0–10), ha a check-inben megadta: a modell és az
+       érzet közül a ROSSZABB dönt. A két jel mást lát — a modell a naplózott
+       terhelést, az érzet azt is, ami nincs naplózva —, ezért egyik sem
+       cáfolja a másik rossz hírét.
 
-       A keverés SÚLYA attól függ, tud-e egyáltalán mondani valamit a modell:
-         · ha van naplózott terhelés ezen a csoporton (damage > 0), a modell
-           dominál (0.6), mert az objektív terhelést ismeri;
-         · ha NINCS (damage === 0), akkor a „100% friss" nem tudás, hanem az
-           információ HIÁNYA. Ilyenkor 0.6-os súllyal elnyomná a felhasználó
-           saját jelzését — pedig az az egyetlen jel, ami van. Ezért ott az
-           érzet önmagában adja a pontszámot.
-
-       Ez nem elméleti eset: terhelés-előzmény nélkül a régi keverés a
-       maximális izomlázat is csak 60%-ig engedte le. */
+       Korábban súlyozott átlag volt (0.6 modell + 0.4 érzet), ami két irányba
+       is hibázott: 10-es izomlázat egyetlen könnyű szett 0-ról 60-ra emelt,
+       az enyhe izomláz jelzése pedig a fáradt izom pontszámát javította.
+       Szabálytesztek: recovery-rules.test.js. */
     const reportedSoreness = num(soreness[group]);
     const subjective =
       reportedSoreness === null ? null : (1 - clamp01(reportedSoreness / 10)) * 100;
-    const readiness =
-      subjective === null ? modelled : damage > 0 ? 0.6 * modelled + 0.4 * subjective : subjective;
+    const readiness = subjective === null ? modelled : Math.min(modelled, subjective);
 
     // Fájdalom-sapka: 7/10 felett a csoport nem edzhető normál intenzitással,
     // bármit is mond a terhelés-modell.
