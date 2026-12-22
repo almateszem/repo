@@ -393,9 +393,9 @@ adatbázist** — mindent paraméterként kap, ezért unit-tesztelhető (`npm te
 A napi check-int két felület írja, **ugyanabba a sorba**:
 
 - **`#checkin` — a lépésenkénti varázsló, az elsődleges út.** Egy kérdés / egy
-  képernyő: alvás, alvásminőség, energia, stressz, **testsúly**, majd két kapu
+  képernyő: alvás, alvásminőség, energia, stressz, közérzet, **testsúly**, majd két kapu
   (van-e izomláz, ill. fájdalom) és a hozzájuk tartozó testtérkép. Szándékosan
-  **nem** kérdez közérzetet és folyadékot.
+  **nem** kérdez folyadékot.
 - **A Regeneráció oldal „Részletes szerkesztés" blokkja — a teljes űrlap.** Itt
   minden mező elérhető egy képernyőn, a varázslóból kihagyottakkal együtt.
 
@@ -403,7 +403,7 @@ A napi check-int két felület írja, **ugyanabba a sorba**:
 A `PUT /api/checkin` **teljes sort cserél**, nem merge-öl (`saveCheckin`,
 `server/db/body.js`): a törzsből hiányzó mezőt a szerver `null`-ként írja be. A
 varázsló ezért megnyitáskor betölti a mai check-int, a nem kérdezett mezőket
-(`mood`, `hydration`, `pain.general`) eltárolja, és mentéskor **változatlanul
+(`hydration`, `pain.general`) eltárolja, és mentéskor **változatlanul
 visszaküldi** — enélkül némán felülírná, amit a részletes űrlapon adtál meg.
 A `weightKg` kivétel a szabály alól: azt mindkét felület küldi, de nem a
 check-in sorba megy, hanem a `weight_log`-ba — **naponta egy bejegyzésbe**
@@ -434,7 +434,7 @@ seed-görbét mutatja, és ki is írja, hogy az demo-adat.
 | Izom-regeneráció    | 0.15 | a tizenkét izomcsoport „soft-min" átlaga                            |
 | Energiaszint        | 0.15 | check-in, 1–5                                                       |
 | Stressz-regeneráció | 0.10 | check-in, 1–5 (fordítva)                                            |
-| Közérzet            | 0.10 | check-in, 1–5 — csak a részletes űrlap kérdezi, a varázsló nem      |
+| Közérzet            | 0.10 | check-in, 1–5                                                       |
 | Edzésterhelés       | 0.15 | exponenciálisan csillapított tonnatömeg (τ = 3 nap), kardióval      |
 | Táplálkozás         | 0.05 | a **tegnapi** kalória/fehérje a saját/edzői célhoz + hidratáció     |
 
@@ -471,11 +471,16 @@ szét, mint bármelyik ki nem töltött mezőé.
 - **Gyakorlat-specifikus ajánlás**: izom-readiness + CNS + frissesség alapján
   konkrét súly- és volumen-javaslat (a fő emelésekhez egyetlen naplózott alkalom
   is elég, a többihez három kell).
-- **Sapkák**: 7/10 feletti fájdalom letiltja az érintett izmot terhelő
-  gyakorlatokat, és a teljes pontszámot is korlátozza (45); a nagyon rossz
+- **Sapkák**: 7/10-től a fájdalom letiltja az érintett izmot bármennyire terhelő
+  gyakorlatokat, és a teljes pontszámot is korlátozza (45); alatta az izom
+  készenlétét csökkenti (6-os: legfeljebb 40). Mai check-in nélkül a legutóbbi,
+  legfeljebb 3 napos fájdalom marad érvényben. 6 óránál kevesebb alvás 70-re (5
+  óra), 55-re (4 óra), illetve 40-re (3 óra vagy kevesebb) korlátoz; a nagyon rossz
   közérzet és az alacsony energia + magas stressz együttese 40-re — ezt egy
   súlyozott átlag elmosná. Sapkás napon a gyakorlat-ajánlás sem lehet jobb a
   napnál.
+- **Kihagyás**: ha a gyakorlat fő izma több mint 3 hete nem dolgozott, 10%-kal, 8
+  héttől 20%-kal könnyebb súlyt javasol — a kipihent izom nem edzett izom.
 - **„Mi húz vissza"**: a riport `limiting` mezője a leggyengébb jelen lévő
   komponens; a Regeneráció oldal 85 alatt kiírja a végszöveg alatt (sapkás
   napon nem — ott a sapka indoklása mondja meg az okot).

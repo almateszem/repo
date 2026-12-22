@@ -7,6 +7,7 @@
  */
 import {
   MUSCLE_KEYS,
+  RELEVANT_LOAD,
   resolveExerciseLoad,
   isAxialLift,
   eccentricClass,
@@ -289,6 +290,25 @@ export function buildNoveltyIndex(workouts, todayKey, catalog, historyStartKey =
     if (daysBetween(key, todayKey) <= MUSCLE_WINDOW_DAYS) index.set(workout, perExercise);
   }
   return index;
+}
+
+/** Hány napja kapott utoljára érdemi részesedésű munkát egy izomcsoport, a
+    TELJES kapott naplóból (nem csak a 28 napos ablakból). Aki nincs benne, azt
+    sosem edzették — ott nincs miről kihagyást mondani. */
+export function daysSinceTrained(workouts, todayKey, catalog) {
+  const days = {};
+  for (const workout of Array.isArray(workouts) ? workouts : []) {
+    const ago = daysAgo(workout?.date, todayKey);
+    if (!Number.isFinite(ago) || ago < 0) continue;
+    for (const exercise of workout.exercises ?? []) {
+      if (exercise.logMode === 'duration') continue;
+      if (!(exercise.sets ?? []).some((set) => setStimulus(set) > 0)) continue;
+      for (const [group, share] of Object.entries(resolveExerciseLoad(exercise.name, catalog))) {
+        if (share >= RELEVANT_LOAD) days[group] = Math.min(days[group] ?? Infinity, ago);
+      }
+    }
+  }
+  return days;
 }
 
 /**

@@ -6,9 +6,9 @@
  * hívóé.
  */
 import { createHash } from 'node:crypto';
-import { MUSCLE_GROUPS, PAIN_BLOCK, normalizeName, resolveExerciseLoad } from './muscles.js';
+import { PAIN_BLOCK, RELEVANT_LOAD, normalizeName, resolveExerciseLoad } from './muscles.js';
 import { formatDecimal } from './numbers.js';
-import { reduceWeight } from './exercise-advice.js';
+import { layoffOf, reduceWeight } from './exercise-advice.js';
 
 /* ======================================================================
    Biztonsági átnézés — a készenlét felülírja a tervet
@@ -23,20 +23,27 @@ import { reduceWeight } from './exercise-advice.js';
 
 /** E alatti izom-készenlétnél óvatosságra intünk (de nem tiltunk).
 
-    A szám a MOTOR SKÁLÁJÁHOZ igazodik, nem érzésre van megválasztva. Ahol a
-    terhelés-modellnek VAN adata a csoportról, ott a bejelentett izomlázat
-    0.4 súllyal keveri be (recovery.js → muscleReadiness). Ha tehát a modell
-    frissnek látja az izmot (100), de a felhasználó 5/5-ös izomlázat jelez,
-    az eredmény 60 — vagyis egy 45%-os küszöb ezt az esetet néma maradna,
-    pedig pont ilyenkor kell visszavenni.
-    (Ha a modellnek NINCS adata a csoportról, a bejelentett érzet önmagában
-    adja a pontszámot — ott az 5/5 már 0-t ad.)
-    A 70 egyben a exercise-advice.js recommend() létrájának ugyanazon foka, ahol az
-    „normál súly, −1 szett"-re vált. */
+    A motor a modell és a bejelentett érzet közül a rosszabbat adja
+    (recovery.js → muscleReadiness), tehát a 4-es izomláz (60) már ide esik, a
+    3-as (70) még nem. A 70 egyben az exercise-advice.js recommend() létrájának
+    ugyanazon foka, ahol az „normál súly, −1 szett"-re vált. */
 const LOW_MUSCLE_READINESS = 70;
-/** Egy gyakorlatot akkor tekintünk az izomcsoport terhelőjének, ha a terhelés
-    legalább ennyi — a jelentéktelen másodlagos terhelésre nem figyelmeztetünk. */
-const RELEVANT_LOAD = 0.2;
+
+/** A gyakorlat fájdalom miatt tiltott izmai. BÁRMEKKORA részesedés számít: a
+    váll a fekvenyomás 15%-a, de fájó vállal attól még nem fekvenyomunk.
+    Ugyanez a szabály él a gyakorlat-kártyán és az ajánlott gyakorlatoknál. */
+const painfulMuscles = (load, byKey) =>
+  Object.keys(load)
+    .map((key) => byKey[key])
+    .filter((m) => (m?.pain ?? 0) >= PAIN_BLOCK);
+
+/** A gyakorlat figyelendő izmai: amelyik érdemben dolgozik benne (a fáradtság
+    ezeken számít), és amelyik fáj — az bármekkora részesedéssel. */
+const workingMuscles = (load, byKey) =>
+  Object.entries(load)
+    .filter(([key, share]) => share >= RELEVANT_LOAD || byKey[key]?.painLimited)
+    .map(([key]) => byKey[key])
+    .filter(Boolean);
 
 /** Egy fiókhoz egyszer elkészített átnéző a mai készenléti riportból
     (recovery.js → computeReadiness) és a gyakorlat-katalógusból. Visszaad egy
@@ -51,22 +58,22 @@ export function planSafetyChecker(report, catalog) {
 
     for (const exercise of exercises) {
       const load = resolveExerciseLoad(exercise.name, catalog);
-      const groups = Object.entries(load).filter(([, share]) => share >= RELEVANT_LOAD);
-
-      const painful = groups.filter(([key]) => (byKey[key]?.pain ?? 0) >= PAIN_BLOCK);
+      const painful = painfulMuscles(load, byKey);
       if (painful.length > 0) {
         blocked.push({
           name: exercise.name,
-          reason: `fájdalmat jeleztél ide: ${painful.map(([key]) => MUSCLE_GROUPS[key]).join(', ')}`,
+          reason: `fájdalmat jeleztél ide: ${painful.map((m) => m.label).join(', ')}`,
         });
         continue;
       }
 
-      const tired = groups.filter(([key]) => (byKey[key]?.readiness ?? 100) < LOW_MUSCLE_READINESS);
+      const tired = workingMuscles(load, byKey).filter((m) => m.readiness < LOW_MUSCLE_READINESS);
       if (tired.length > 0) {
         caution.push({
           name: exercise.name,
-          reason: `még nem állt helyre: ${tired.map(([key]) => MUSCLE_GROUPS[key]).join(', ')}`,
+          reason: tired.some((m) => m.painLimited)
+            ? `fájdalmat jeleztél ide: ${tired.map((m) => m.label).join(', ')}`
+            : `még nem állt helyre: ${tired.map((m) => m.label).join(', ')}`,
         });
       }
     }
@@ -93,9 +100,8 @@ export function planSafetyChecker(report, catalog) {
      · a nem szám súlyokat (saját testsúlyos gyakorlat) — ott nincs mit levenni.
    ====================================================================== */
 
-/** E alatti izom-készenlétnél nagyobb levételt javaslunk. Ide már csak
-    tényleges terhelés-halmozódással lehet lejutni (az izomláz önmagában
-    60-ig visz), ezért indokolt a nagyobb lépés. */
+/** E alatti izom-készenlétnél nagyobb levételt javaslunk (pl. 5-ös izomláz
+    vagy fájdalom, bukásig vitt munka másnapja). */
 const VERY_LOW_MUSCLE = 55;
 const REDUCE_HARD = 0.15;
 const REDUCE_SOFT = 0.1;
@@ -128,12 +134,8 @@ export function sessionAdvice(template, report, catalog, reducedToday = []) {
     const pending = (exercise.sets ?? []).filter((set) => !set.done);
     if (pending.length === 0) return; // már kész — nincs mit javasolni
 
-    const groups = Object.entries(resolveExerciseLoad(exercise.name, catalog))
-      .filter(([, share]) => share >= RELEVANT_LOAD)
-      .map(([key]) => byKey[key])
-      .filter(Boolean);
-
-    const painful = groups.filter((group) => (group.pain ?? 0) >= PAIN_BLOCK);
+    const load = resolveExerciseLoad(exercise.name, catalog);
+    const painful = painfulMuscles(load, byKey);
     if (painful.length > 0) {
       /* Ha már van teljesített szett, a gyakorlatot nem lehet meg nem
          történtté tenni — ilyenkor a maradék marad el ('stop'). */
@@ -152,14 +154,31 @@ export function sessionAdvice(template, report, catalog, reducedToday = []) {
 
     if (alreadyReduced.has(normalizeName(exercise.name))) return;
 
-    const worst = groups.slice().sort((a, b) => a.readiness - b.readiness)[0];
+    const worst = workingMuscles(load, byKey).sort((a, b) => a.readiness - b.readiness)[0];
     const tired = Boolean(worst) && worst.readiness < LOW_MUSCLE_READINESS;
     /* Napi korlát (rossz közérzet, kimerültség + stressz, erős fájdalom): a
        pihent izom gyakorlatát is visszavesszük, hogy a napló ugyanazt mondja,
-       mint a készenlét. A fáradt izom levételéhez nem adódik hozzá. */
-    if (!tired && report.dayLimits.length === 0) return;
-
-    const ratio = tired && worst.readiness < VERY_LOW_MUSCLE ? REDUCE_HARD : REDUCE_SOFT;
+       mint a készenlét. Az okok (fáradt izom, kihagyás, napi korlát) nem
+       adódnak össze: a legnagyobb levétel érvényes, egyenlőnél az előbbi. */
+    const layoff = layoffOf(load, byKey);
+    const reasons = [];
+    if (tired) {
+      reasons.push({
+        ratio: worst.readiness < VERY_LOW_MUSCLE ? REDUCE_HARD : REDUCE_SOFT,
+        text: worst.painLimited
+          ? `fájdalmat jeleztél ide: ${worst.label} (${worst.pain}/10)`
+          : `${worst.label} még nem állt helyre (${worst.readiness}%)`,
+      });
+    }
+    if (layoff) reasons.push({ ratio: layoff.ratio, text: `${layoff.days} nap kihagyás után` });
+    if (report.dayLimits.length > 0) {
+      reasons.push({
+        ratio: REDUCE_SOFT,
+        text: `visszafogott nap: ${report.dayLimits.join(', ')}`,
+      });
+    }
+    if (reasons.length === 0) return;
+    const { ratio, text: reason } = reasons.sort((a, b) => b.ratio - a.ratio)[0];
     // Csak akkor van értelme javasolni, ha tényleg lejjebb tudunk menni.
     const weights = pending
       .map((set) => Number(set.weight))
@@ -172,9 +191,7 @@ export function sessionAdvice(template, report, catalog, reducedToday = []) {
       name: exercise.name,
       action: 'reduce',
       percent: Math.round(ratio * 100),
-      reason: tired
-        ? `${worst.label} még nem állt helyre (${worst.readiness}%)`
-        : `visszafogott nap: ${report.dayLimits.join(', ')}`,
+      reason,
       detail: `a legnehezebb szett ${formatDecimal(heaviest)} kg → ${formatDecimal(reduceWeight(heaviest, ratio))} kg`,
     });
   });

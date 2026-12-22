@@ -26,6 +26,7 @@ import {
   MUSCLE_KEYS,
   PAIN_BLOCK,
   normalizeName,
+  primaryGroup,
   resolveExerciseLoad,
 } from './muscles.js';
 
@@ -152,15 +153,6 @@ export function groupsFromTitle(title) {
     }
   }
   return found;
-}
-
-/** A gyakorlat elsődleges izomcsoportja: a legnagyobb súlyú a terhelésben. */
-function primaryGroup(load) {
-  let best = null;
-  for (const [group, share] of Object.entries(load)) {
-    if (best === null || share > load[best]) best = group;
-  }
-  return best;
 }
 
 /**

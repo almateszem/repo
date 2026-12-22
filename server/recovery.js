@@ -39,7 +39,7 @@
  * jelzi. Kitalált számot sehol nem ad vissza: ami nem számolható, az `null`.
  */
 
-import { MUSCLE_GROUPS, MUSCLE_KEYS, PAIN_BLOCK, TAU_BY_GROUP } from './muscles.js';
+import { MUSCLE_GROUPS, MUSCLE_KEYS, PAIN_BLOCK, TAU_BY_GROUP, painCeiling } from './muscles.js';
 import { dayKey, daysAgo } from './dates.js';
 import { clamp, clamp01, formatDecimal, mean, num } from './numbers.js';
 import {
@@ -48,6 +48,7 @@ import {
   REF_BODY_WEIGHT,
   buildNoveltyIndex,
   dailyAverage,
+  daysSinceTrained,
   decayedSum,
   summarizeWorkouts,
 } from './training-load.js';
@@ -101,6 +102,15 @@ const COMPONENT_LABELS = {
    izom és a nulla terhelés (együtt a nevező harmada) nem húzhatja „edzhetsz"
    tartományba a napot. Ugyanaz a 40, mint a nagyon rossz közérzetnél. */
 const SUBJECTIVE_FLOOR = { maxEnergy: 2, minStress: 4, cap: 40 };
+
+/* Alváshiány: 6 óra alatt óránként 15 ponttal szorosabb korlát (5 óra: 70,
+   4 óra: 55), 3 óránál és az alatt 40. A súlyozott átlag ezt elmosta: 0 óra
+   alvással is 67 jött ki. `dayLimitHours` óránál a mai edzésre is visszahat. */
+const SLEEP_CAP = { belowHours: 6, minHours: 3, floor: 40, perHour: 15, dayLimitHours: 4 };
+
+/** Mai check-in nélkül ennyi napig marad érvényben a legutóbbi fájdalom: egy
+    tegnapi sérülés nem múlik el attól, hogy ma nincs kitöltve az űrlap. */
+const PAIN_CARRY_DAYS = 3;
 
 const TAU_LOAD = 3.0; // nap — az általános edzésterhelés csillapítása
 const TAU_CNS = 3.5; // nap — az idegrendszer lassabban áll helyre
@@ -297,9 +307,8 @@ function trainingDayCount(byDay) {
     korábbra tolása a CNS-t 66-ról 20-ra vitte. */
 const blendRef = (general, personal, weight) => (1 - weight) * general + weight * personal;
 
-function muscleReadiness({ byDay, checkin, refWeight, hasAnyWorkout }) {
+function muscleReadiness({ byDay, checkin, pain, refWeight, hasAnyWorkout, sinceTrained }) {
   const soreness = checkin?.soreness ?? {};
-  const pain = checkin?.pain ?? {};
 
   // Személyes referencia csoportonként: a nem-nulla napi terhelések átlaga
   // (vagyis egy tipikus „ezt az izmot megdolgoztató nap") az elmúlt 28 napból.
@@ -340,11 +349,11 @@ function muscleReadiness({ byDay, checkin, refWeight, hasAnyWorkout }) {
       reportedSoreness === null ? null : (1 - clamp01(reportedSoreness / 10)) * 100;
     const readiness = subjective === null ? modelled : Math.min(modelled, subjective);
 
-    // Fájdalom-sapka: 7/10 felett a csoport nem edzhető normál intenzitással,
-    // bármit is mond a terhelés-modell.
+    // Fájdalom-sapka: az erősséggel arányos, 7/10-től tiltás — bármit is mond
+    // a terhelés-modell.
     const reportedPain = num(pain[group]);
-    const capped =
-      reportedPain !== null && reportedPain >= PAIN_BLOCK ? Math.min(readiness, 30) : readiness;
+    const painCap = reportedPain ? painCeiling(reportedPain) : 100;
+    const capped = Math.min(readiness, painCap);
 
     // Mikor terhelted utoljára ezt a csoportot? (a felület ezt is kiírja)
     let lastLoadedDaysAgo = null;
@@ -368,6 +377,8 @@ function muscleReadiness({ byDay, checkin, refWeight, hasAnyWorkout }) {
       known,
       soreness: reportedSoreness,
       pain: reportedPain,
+      painLimited: painCap < readiness,
+      layoffDays: sinceTrained[group] ?? null,
       source: reportedSoreness === null ? 'model' : damage > 0 ? 'blend' : 'reported',
       lastLoadedDaysAgo,
       unusual,
@@ -480,6 +491,10 @@ export function computeReadiness({
     .sort((a, b) => a.daysAgo - b.daysAgo);
 
   const checkin = normalized.find((entry) => entry.daysAgo === 0) ?? null;
+  /* A fájdalom forrása: a mai check-in, annak híján a legutóbbi friss. A többi
+     mező nem öröklődik — a tegnapi alvás vagy energia ma már nem igaz. */
+  const painSource = checkin ?? (normalized[0]?.daysAgo <= PAIN_CARRY_DAYS ? normalized[0] : null);
+  const pain = painSource?.pain ?? {};
   const yesterdayCheckin = normalized.find((entry) => entry.daysAgo === 1) ?? null;
 
   /* — Táplálkozás: melyik nap a mérvadó, és melyik nap folyadéka tartozik hozzá.
@@ -535,7 +550,15 @@ export function computeReadiness({
       // és egy elgépelt/jövőbeli sor nem tehet „naplózó felhasználóvá" senkit.
       return Number.isFinite(key) && key <= todayKey;
     });
-  const muscles = muscleReadiness({ byDay, checkin, refWeight, hasAnyWorkout });
+  const sinceTrained = daysSinceTrained(workouts, todayKey, catalog);
+  const muscles = muscleReadiness({
+    byDay,
+    checkin,
+    pain,
+    refWeight,
+    hasAnyWorkout,
+    sinceTrained,
+  });
 
   // — Komponensek
   const sleep = sleepScore(checkin, normalized);
@@ -620,14 +643,18 @@ export function computeReadiness({
   const dayLimits = [];
   if (overall !== null) {
     const generalPain = Math.max(
-      num(checkin?.pain?.general) ?? 0,
-      ...MUSCLE_KEYS.map((key) => num(checkin?.pain?.[key]) ?? 0),
+      num(pain.general) ?? 0,
+      ...MUSCLE_KEYS.map((key) => num(pain[key]) ?? 0),
     );
     if (generalPain >= PAIN_BLOCK) {
       dayLimits.push('erős fájdalmat jeleztél');
       if (overall > 45) {
         overall = 45;
-        caps.push('Erős fájdalmat jeleztél — a készenlét 45%-ra korlátozva.');
+        caps.push(
+          painSource.daysAgo === 0
+            ? 'Erős fájdalmat jeleztél — a készenlét 45%-ra korlátozva.'
+            : `Erős fájdalmat jeleztél ${painSource.daysAgo} napja — a készenlét 45%-ra korlátozva. Ha elmúlt, töltsd ki a mai check-int.`,
+        );
       }
     }
     if (checkin?.mood === 1) {
@@ -635,6 +662,19 @@ export function computeReadiness({
       if (overall > 40) {
         overall = 40;
         caps.push('Nagyon rossz közérzet — a készenlét 40%-ra korlátozva.');
+      }
+    }
+    const sleepHours = checkin?.sleepHours ?? null;
+    if (sleepHours !== null && sleepHours < SLEEP_CAP.belowHours) {
+      if (sleepHours <= SLEEP_CAP.dayLimitHours) dayLimits.push('nagyon kevés alvás');
+      const sleepCap = Math.round(
+        SLEEP_CAP.floor + SLEEP_CAP.perHour * Math.max(0, sleepHours - SLEEP_CAP.minHours),
+      );
+      if (overall > sleepCap) {
+        overall = sleepCap;
+        caps.push(
+          `Kevés alvás (${formatDecimal(sleepHours)} óra) — a készenlét ${sleepCap}%-ra korlátozva.`,
+        );
       }
     }
     const { maxEnergy, minStress, cap } = SUBJECTIVE_FLOOR;

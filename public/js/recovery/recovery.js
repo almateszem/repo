@@ -8,8 +8,15 @@ import { hooks } from '../shared/page-hooks.js';
 import { showToast } from '../shared/toast.js';
 import { onPageShow } from '../app/router.js';
 import { renderDashboard } from '../dashboard/dashboard.js';
-import { MOOD_SCALE, renderMuscleMap, renderRecovery } from './recovery-view.js';
-import { CHECKIN_SCALES, buildScale, readScale, writeScale } from '../shared/readiness.js';
+import { renderMuscleMap, renderRecovery } from './recovery-view.js';
+import {
+  CHECKIN_SCALES,
+  DAILY_SCALES,
+  MOOD_SCALE,
+  buildScale,
+  readScale,
+  writeScale,
+} from '../shared/readiness.js';
 import { handleStepClick } from '../shared/stepper.js';
 import { createBodyMap } from './bodymap.js';
 import { CI_MAP_MODES, CI_PAIN_BLOCK, ciMuscleLabel } from '../checkin/session.js';
@@ -136,9 +143,7 @@ async function setupRecovery() {
     // — naponta egy bejegyzés van, a mentés felülír.
     weightInput.value = numberOrEmpty(todayWeightEntry()?.kg);
 
-    [...CHECKIN_SCALES, MOOD_SCALE].forEach(([name]) =>
-      writeScale(scaleFor(name), checkin?.[name] ?? null),
-    );
+    DAILY_SCALES.forEach(([name]) => writeScale(scaleFor(name), checkin?.[name] ?? null));
 
     // A térképek értéktárait helyben cseréljük, nem újat adunk: a komponens
     // az eredeti objektumra tart hivatkozást.
@@ -175,7 +180,7 @@ async function setupRecovery() {
        a szerver a beküldött értékkel a nap víznaplóját cseréli le, a
        változatlanul visszaküldött összeg a kortyok bontását vinné el. */
     if (hydrationInput.value !== loadedHydration) body.hydration = numberOrNull(hydrationInput);
-    [...CHECKIN_SCALES, MOOD_SCALE].forEach(([name]) => {
+    DAILY_SCALES.forEach(([name]) => {
       body[name] = readScale(scaleFor(name));
     });
     return body;

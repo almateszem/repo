@@ -43,6 +43,25 @@ export const MUSCLE_KEYS = Object.keys(MUSCLE_GROUPS);
     (public/js/checkin/session.js). */
 export const PAIN_BLOCK = 7;
 
+/** A fájdalom felső korlátja a csoport készenlétén: 1-től egyenletesen
+    csökken, és PAIN_BLOCK-nál éri el a tiltás 30-as értékét. Korábban a 6-os
+    fájdalom semmit nem változtatott, a 7-es pedig egyből tiltott. */
+export const painCeiling = (pain) => (pain >= PAIN_BLOCK ? 30 : 100 - 10 * pain);
+
+/** Egy gyakorlat akkor számít az izomcsoport terhelőjének, ha a részesedés
+    legalább ennyi — fáradtságra és kihagyásra ennél kisebbre nem figyelünk.
+    A FÁJDALOMRA ez nem vonatkozik: ott bármekkora részesedés tilt. */
+export const RELEVANT_LOAD = 0.2;
+
+/** A gyakorlat elsődleges izomcsoportja: a legnagyobb súlyú a terhelésben. */
+export function primaryGroup(load) {
+  let best = null;
+  for (const [group, share] of Object.entries(load)) {
+    if (best === null || share > load[best]) best = group;
+  }
+  return best;
+}
+
 /** Regenerációs időállandó (nap) izomcsoportonként — a csillapítási görbe
     „felezési tempója". A kis izmok gyorsabban állnak helyre; a hamstring, a
     farizom és a törzs lassabban, mert jellemzően nagy eccentricus terhelést

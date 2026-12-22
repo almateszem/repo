@@ -354,7 +354,9 @@ javítva (ld. a 3. részt); ami a javítás közben nyitva maradt, az itt áll.
     a naplóból, tehát a sapkára kötése viselkedés-döntés (mennyit vegyen le,
     csak ajánljon-e vagy alkalmazzon is), nem a modell-javítás része.
 
-[ ] A varázsló nem kérdez közérzetet — az új súlya így ritkán hat
+[x] A varázsló nem kérdez közérzetet — az új súlya így ritkán hat
+    KÉSZ 2026-12-22: közérzet-lépés a stressz után (public/js/checkin/session.js).
+    Az eredeti leírás:
     A mood 2026-09-13 óta 0.10-es súlyú komponens, de csak a Regeneráció
     oldal részletes űrlapja kérdezi (README „A check-in két kitöltési
     útja"). A korábbi tétel „a check-in minden nap elkéri" állítása tehát

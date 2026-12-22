@@ -37,6 +37,13 @@ const CHECKIN_SCALES = [
   ['stress', 'Stresszszint', ['nyugodt', 'nagyon feszült'], 'Mennyire vagy feszült?'],
 ];
 
+/** A közérzet külön áll: a részletes űrlapon a többi skála után, saját helyen
+    jelenik meg. Az 1-es („beteg vagyok") a motorban az egész napot korlátozza. */
+const MOOD_SCALE = ['mood', 'Közérzet', ['beteg vagyok', 'remekül'], 'Hogy érzed magad ma?'];
+
+/** Minden 1–5-ös skála, amit a napi check-in kérdez. */
+const DAILY_SCALES = [...CHECKIN_SCALES, MOOD_SCALE];
+
 /** Készenlét-sáv → állapot-kulcs. A CSS ebből színez (ok / warn / bad). */
 const readinessTone = (value) => (value >= 80 ? 'ok' : value >= 60 ? 'warn' : 'bad');
 
@@ -108,6 +115,8 @@ function buildScale(options) {
 
 export {
   CHECKIN_SCALES,
+  DAILY_SCALES,
+  MOOD_SCALE,
   CONFIDENCE_LABELS,
   MUSCLE_GROUPS,
   buildScale,

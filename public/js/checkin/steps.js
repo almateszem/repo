@@ -20,7 +20,7 @@ import {
   ciDateStr,
   ciMuscleLabel,
 } from './session.js';
-import { CHECKIN_SCALES, readinessTone } from '../shared/readiness.js';
+import { DAILY_SCALES, readinessTone } from '../shared/readiness.js';
 import { createBodyMap } from '../recovery/bodymap.js';
 import { animateNumber, formatNumber, formatWhole } from '../shared/format.js';
 
@@ -151,11 +151,11 @@ function scaleLabel(value, low, high) {
   return place;
 }
 
-/** 1–5 skálák (alvásminőség, energia, stressz) — egy renderelő mindháromnak. */
+/** 1–5 skálák (alvásminőség, energia, stressz, közérzet) — egy renderelő mindnek. */
 
 function renderScale(stepName, nav) {
   const field = CI_SCALE_STEPS[stepName];
-  const [, , [low, high], question] = CHECKIN_SCALES.find(([name]) => name === field);
+  const [, , [low, high], question] = DAILY_SCALES.find(([name]) => name === field);
 
   const step = cloneTemplate('tpl-ci-scale');
   $('[data-ci-title]', step).textContent = question;
@@ -281,6 +281,7 @@ function renderSummary(nav) {
     ['Alvásminőség', `${answers.sleepQuality ?? '–'} / 5`],
     ['Energiaszint', `${answers.energy ?? '–'} / 5`],
     ['Stresszszint', `${answers.stress ?? '–'} / 5`],
+    ['Közérzet', `${answers.mood ?? '–'} / 5`],
     // A kihagyott testsúly nem hiányzó adat, hanem válasz: ma nem mértél.
     [
       'Testsúly',
@@ -289,9 +290,7 @@ function renderSummary(nav) {
     ['Izomláz', named(answers.soreness).join(', ') || 'Nincs'],
     ['Fájdalom', painParts.join(', ') || 'Nincs'],
   ];
-  // A varázslóból kimaradó, de eltárolt mezők — hogy látszódjon, mi megy
-  // vissza változatlanul.
-  if (carried.mood !== null) rows.push(['Közérzet', `${carried.mood} / 5`]);
+  // A varázslóból kimaradó, de eltárolt mező.
   if (carried.hydration !== null)
     rows.push(['Folyadék', `${formatNumber(carried.hydration)} liter`]);
 

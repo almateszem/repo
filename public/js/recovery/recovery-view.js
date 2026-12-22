@@ -22,9 +22,6 @@ import {
 
 const MUSCLE_LABELS = new Map(MUSCLE_GROUPS);
 
-/** A részletes blokk közérzet-skálája (ugyanaz a komponens). */
-const MOOD_SCALE = ['mood', 'Közérzet', ['beteg vagyok', 'remekül']];
-
 /* A készenlét NULL, ha a motornak nincs mire alapoznia (vadonatúj fiók: se
    check-in, se naplózott edzés). Ezt sem 0-nak, sem 100-nak nem szabad
    mutatni — előbbi „pihenj ma"-t, utóbbi „tökéletes állapot"-ot állítana
@@ -312,4 +309,4 @@ function renderRecovery(report) {
   renderMuscleMap(report.muscles, page.dataset.rcView ?? 'front');
 }
 
-export { MOOD_SCALE, renderMuscleMap, renderRecovery };
+export { renderMuscleMap, renderRecovery };

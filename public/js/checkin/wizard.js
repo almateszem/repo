@@ -128,6 +128,7 @@ async function setupCheckinWizard() {
     sleepq: () => renderScale('sleepq', nav),
     energy: () => renderScale('energy', nav),
     stress: () => renderScale('stress', nav),
+    mood: () => renderScale('mood', nav),
     weight: () => renderWeight(nav),
     soreGate: () => renderGate('soreGate', nav),
     painGate: () => renderGate('painGate', nav),
@@ -149,6 +150,7 @@ async function setupCheckinWizard() {
       sleepQuality: answers.sleepQuality,
       energy: answers.energy,
       stress: answers.stress,
+      mood: answers.mood,
       // Az izomláz és a fájdalom teljes cseréje SZÁNDÉKOS: a „nincs
       // izomlázam" válasznak törölnie kell tudnia a korábbi értékeket.
       soreness: { ...answers.soreness },
@@ -156,7 +158,6 @@ async function setupCheckinWizard() {
         ...answers.pain,
         ...(carried.painGeneral !== null ? { general: carried.painGeneral } : {}),
       },
-      mood: carried.mood, // nem kérdezzük — vissza, különben NULL lesz
       /* A folyadékot NEM küldjük: nem kérdezzük, és a szerver a hiányzó mezőnél
          a víznaplót érintetlenül hagyja — visszaküldve a nap kortyait egy
          bejegyzésre cserélné. (A carried.hydration csak az összegzőhöz kell.) */
@@ -236,7 +237,6 @@ async function setupCheckinWizard() {
     ci.readiness = report;
     ci.hadCheckin = report.checkin.present;
     ci.carried = {
-      mood: checkin?.mood ?? null,
       hydration: checkin?.hydration ?? null,
       painGeneral: checkin?.pain?.general ?? null,
     };
@@ -247,6 +247,7 @@ async function setupCheckinWizard() {
       sleepQuality: checkin?.sleepQuality ?? null,
       energy: checkin?.energy ?? null,
       stress: checkin?.stress ?? null,
+      mood: checkin?.mood ?? null,
       // A testsúly a naplóból jön (nem a check-in sorból): ha ma már mértél,
       // azt az értéket szerkeszted tovább, különben üresen indul.
       weightKg: todayWeightEntry()?.kg ?? null,

@@ -5,7 +5,13 @@
  * bemondott gyakorlatokra konkrét edzésdöntés (verdict, súly-javaslat). Tiszta
  * számítás, adatbázis nélkül.
  */
-import { PAIN_BLOCK, resolveExerciseLoad, normalizeName } from './muscles.js';
+import {
+  PAIN_BLOCK,
+  normalizeName,
+  painCeiling,
+  primaryGroup,
+  resolveExerciseLoad,
+} from './muscles.js';
 import { clamp, clamp01, mean, median } from './numbers.js';
 
 /** A fő emelések: ezekre akkor is adunk becslést, ha csak egyszer szerepeltek.
@@ -69,6 +75,23 @@ function recommend(readiness, { prWindow }) {
   };
 }
 
+/** Kihagyás utáni visszatérés: 3 hétig nem számít (ugyanaz a határ, mint a
+    terhelés-modell újdonság-szorzójánál), utána könnyebb súly, két hónaptól
+    még könnyebb. */
+const LAYOFF_STEPS = [
+  { minDays: 56, ratio: 0.2 },
+  { minDays: 22, ratio: 0.1 },
+];
+
+/** A gyakorlat elsődleges izmának kihagyása: `{ days, ratio }`, vagy null, ha
+    nem volt érdemi kihagyás, vagy sosem edzették. Az IZOM számít, nem a
+    gyakorlat: aki közben lábtolt, annak a guggolás nem visszatérés. */
+export function layoffOf(load, muscleByKey) {
+  const days = muscleByKey[primaryGroup(load)]?.layoffDays ?? null;
+  const step = days === null ? undefined : LAYOFF_STEPS.find(({ minDays }) => days >= minDays);
+  return step ? { days, ratio: step.ratio } : null;
+}
+
 /** A súlycsökkentés a konditerem valóságához igazodik: tárcsa-lépcsőre,
     lefelé kerekítve. Egy „87,3 kg" javaslat használhatatlan volna. Elsőként a
     2,5 kg-os lépcső; ha az a kis súlyon aránytalanul sokat venne le (10 kg-ról
@@ -119,6 +142,7 @@ export function exerciseReadiness({
   ceiling = null,
 }) {
   const byKey = Object.fromEntries(muscles.map((m) => [m.key, m.readiness]));
+  const muscleByKey = Object.fromEntries(muscles.map((m) => [m.key, m]));
   const painfulGroups = new Set(
     muscles.filter((m) => m.pain !== null && m.pain >= PAIN_BLOCK).map((m) => m.key),
   );
@@ -186,10 +210,11 @@ export function exerciseReadiness({
        közérzet mellett is PR-t ajánlott volna. */
     if (ceiling !== null) readiness = Math.min(readiness, ceiling);
 
-    // Ha a gyakorlat fájdalmas izomcsoportot terhel, letiltjuk — a fájdalom
-    // felülír minden terhelés-alapú becslést.
+    // Ha a gyakorlat fájdalmas izomcsoportot terhel, 7/10-től letiltjuk, alatta
+    // arányosan korlátozzuk — a fájdalom felülír minden terhelés-alapú becslést.
     const hitsPainful = groups.some(([group]) => painfulGroups.has(group));
-    if (hitsPainful) readiness = Math.min(readiness, 30);
+    const worstPain = Math.max(0, ...groups.map(([group]) => muscleByKey[group].pain ?? 0));
+    readiness = Math.min(readiness, painCeiling(worstPain));
 
     // PR-ablak csak akkor, ha a becsült 1RM az utolsó három alkalommal
     // FOLYAMATOSAN emelkedett — a jó közérzet önmagában nem elég indok.
@@ -203,6 +228,18 @@ export function exerciseReadiness({
       estimates.length >= 3 && estimates[0] > estimates[1] && estimates[1] > estimates[2];
 
     const rounded = Math.round(clamp(readiness, 0, 100));
+    const advice = recommend(rounded, { prWindow });
+    const layoff = layoffOf(load, muscleByKey);
+    // A kipihent izom nem edzett izom: hosszú kihagyás után nem jár teljes súly.
+    const eased =
+      layoff && advice.verdict !== 'skip'
+        ? {
+            verdict: 'reduce',
+            loadDelta: `−${layoff.ratio * 100}%`,
+            volumeDelta: '−25%',
+            text: `${layoff.days} nap kihagyás után könnyebb súllyal`,
+          }
+        : advice;
     return {
       name: entry.name,
       readiness: rounded,
@@ -220,7 +257,7 @@ export function exerciseReadiness({
             volumeDelta: '—',
             text: 'kerüld ma — fájdalmat jeleztél',
           }
-        : recommend(rounded, { prWindow })),
+        : eased),
     };
   });
 }

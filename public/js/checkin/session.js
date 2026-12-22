@@ -17,10 +17,19 @@ import { MUSCLE_GROUPS } from '../shared/readiness.js';
 
 /** A mindig jelen lévő lépések. A testtérképeket a kapu-válaszok fűzik be
     (lásd ciStepOrder) — ezért nincs külön „ugorj ide" logika sehol. */
-const CI_BASE_STEPS = ['intro', 'sleep', 'sleepq', 'energy', 'stress', 'weight', 'soreGate'];
+const CI_BASE_STEPS = [
+  'intro',
+  'sleep',
+  'sleepq',
+  'energy',
+  'stress',
+  'mood',
+  'weight',
+  'soreGate',
+];
 
-/** A skála-lépések kulcsa → a CHECKIN_SCALES mezőneve. */
-const CI_SCALE_STEPS = { sleepq: 'sleepQuality', energy: 'energy', stress: 'stress' };
+/** A skála-lépések kulcsa → a DAILY_SCALES mezőneve. */
+const CI_SCALE_STEPS = { sleepq: 'sleepQuality', energy: 'energy', stress: 'stress', mood: 'mood' };
 
 const CI_SLEEP_PRESETS = [6, 7, 7.5, 8, 8.5];
 
@@ -135,11 +144,12 @@ const ciEmptyState = () => ({
     sleepQuality: null,
     energy: null,
     stress: null,
+    mood: null,
     weightKg: null, // null = ma nem mértél; ilyenkor nem születik bejegyzés
     soreness: {}, // { chest: 3, … } 1..10, csak a megjelöltek
     pain: {}, // { back: 8, … }  1..10, 'general' NÉLKÜL
   },
-  carried: { mood: null, hydration: null, painGeneral: null },
+  carried: { hydration: null, painGeneral: null },
 });
 
 /** A mai nap emberi felirata („szeptember 5."), a lépések fejlécéhez. */
@@ -155,7 +165,7 @@ const ciDateStr = () => new Date().toLocaleDateString('hu-HU', { month: 'long', 
  * A `carried` a legfontosabb mező. A PUT /api/checkin TELJES SORT ír felül
  * (server/db.js — ON CONFLICT … SET minden oszlopra), és a törzsből hiányzó
  * mezőből a server.js readOptionalNumber-e null-t csinál. A varázsló
- * szándékosan nem kérdez közérzetet, folyadékot és általános fájdalmat —
+ * szándékosan nem kérdez folyadékot és általános fájdalmat —
  * ezeket ezért betöltéskor ide tesszük el, és mentéskor VÁLTOZATLANUL
  * visszaküldjük. Enélkül a részletes űrlapon aznap megadott értékek némán
  * NULL-ra állnának.
