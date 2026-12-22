@@ -82,12 +82,12 @@ test('a back fájdalom a hátra, a trapézra és az alsó hátra is átkerül; a
   assert.deepEqual(JSON.parse(rawRow().pain), { back: 8, traps: 8, lowerBack: 8, general: 3 });
 });
 
-test('a migráció nem írja át a módosítás idejét, és a séma a legfrissebb verzióra (6) lép', () => {
+test('a migráció nem írja át a módosítás idejét, és a séma a legfrissebb verzióra (7) lép', () => {
   const row = rawRow();
   assert.equal(row.updated_at, updatedAt);
   assert.equal(
     row.version,
-    6,
-    'a 2-es (izomcsoport) után a 3-as, a 4-es, az 5-ös és a 6-os is lefutott',
+    7,
+    'a 2-es (izomcsoport) után a 3-as, a 4-es, az 5-ös, a 6-os és a 7-es is lefutott',
   );
 });

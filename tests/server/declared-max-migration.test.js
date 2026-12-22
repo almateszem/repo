@@ -87,6 +87,6 @@ test('a mért sorhoz nem kerül bemondás', () => {
 
 test('a séma-verzió a legfrissebb (6) lesz', () => {
   const raw = new DatabaseSync(DB_PATH);
-  assert.equal(raw.prepare('PRAGMA user_version').get().user_version, 6);
+  assert.equal(raw.prepare('PRAGMA user_version').get().user_version, 7);
   raw.close();
 });

@@ -618,34 +618,41 @@ export function computeReadiness({
   // — Sapkák: olyan állapotok, amiket egy súlyozott átlag elmosna, pedig
   //   felülírják az egész napot.
   const caps = [];
+  /* A fennálló korlátok oka akkor is, ha a pontszám eleve alattuk van (a
+     `caps` csak a TÉNYLEGES levágást írja ki). A mai edzés javaslata ebből
+     dolgozik: a még rosszabb napon sem maradhat el. */
+  const dayLimits = [];
   if (overall !== null) {
     const generalPain = Math.max(
       num(checkin?.pain?.general) ?? 0,
       ...MUSCLE_KEYS.map((key) => num(checkin?.pain?.[key]) ?? 0),
     );
-    if (generalPain >= PAIN_BLOCK && overall > 45) {
-      overall = 45;
-      caps.push('Erős fájdalmat jeleztél — a készenlét 45%-ra korlátozva.');
+    if (generalPain >= PAIN_BLOCK) {
+      dayLimits.push('erős fájdalmat jeleztél');
+      if (overall > 45) {
+        overall = 45;
+        caps.push('Erős fájdalmat jeleztél — a készenlét 45%-ra korlátozva.');
+      }
     }
-    if (checkin?.mood === 1 && overall > 40) {
-      overall = 40;
-      caps.push('Nagyon rossz közérzet — a készenlét 40%-ra korlátozva.');
+    if (checkin?.mood === 1) {
+      dayLimits.push('nagyon rossz közérzet');
+      if (overall > 40) {
+        overall = 40;
+        caps.push('Nagyon rossz közérzet — a készenlét 40%-ra korlátozva.');
+      }
     }
     const { maxEnergy, minStress, cap } = SUBJECTIVE_FLOOR;
     const energy = checkin?.energy ?? null;
     const stress = checkin?.stress ?? null;
     // Mindkét jel KELL: a hiányzó mezőből nem következtetünk rossz állapotra.
-    if (
-      energy !== null &&
-      stress !== null &&
-      energy <= maxEnergy &&
-      stress >= minStress &&
-      overall > cap
-    ) {
-      overall = cap;
-      caps.push(
-        `Alacsony energia és magas stressz — a készenlét ${cap}%-ra korlátozva, bármennyire pihent az izom.`,
-      );
+    if (energy !== null && stress !== null && energy <= maxEnergy && stress >= minStress) {
+      dayLimits.push('alacsony energia és magas stressz');
+      if (overall > cap) {
+        overall = cap;
+        caps.push(
+          `Alacsony energia és magas stressz — a készenlét ${cap}%-ra korlátozva, bármennyire pihent az izom.`,
+        );
+      }
     }
   }
 
@@ -717,6 +724,7 @@ export function computeReadiness({
       ceiling: caps.length > 0 ? overall : null,
     }),
     caps,
+    dayLimits,
     limiting,
     // Az áttekintő „Regeneráció" kártyájának három sora — a mérésekből
     // képzett szöveg, nem demo-adat.

@@ -79,7 +79,7 @@ export const ENSURED_COLUMNS = [];
 export function ensureColumns(schemaVersion) {
   /* A `before` az a séma-verzió, amelyik már biztosan tartalmazza az oszlopot:
      az 5-ös előtti oszlopok egy 5-ös adatbázisban mind megvannak, a blokkos
-     programokéi (6) csak a 6-osban. */
+     programokéi (6) csak a 6-osban, és így tovább. */
   const ensureColumn = (table, column, ddl, before = 5) => {
     const added = schemaVersion < before && !hasColumn(table, column);
     if (added) db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
@@ -170,6 +170,8 @@ export function ensureColumns(schemaVersion) {
   ensureColumn('workouts', 'program_cycle', 'program_cycle INTEGER', 6);
   ensureColumn('workouts', 'program_pos', 'program_pos INTEGER', 6);
   ensureColumn('workouts', 'program_readiness', 'program_readiness INTEGER', 6);
+  // A készenlét-javaslattal már csökkentett gyakorlatok a piszkozaton (7).
+  ensureColumn('workout_draft', 'advice_reduced', 'advice_reduced TEXT', 7);
   return { plansHadAssignment, plansHadActive, plansHadActiveSince };
 }
 
@@ -200,6 +202,7 @@ export function runMigrations(
            oszlopokba. Ez az ELSŐ lépés, nem az utolsó: a 3-as újraszámolás
            már ezekből az oszlopokból indul, üresen a bemondás elveszne. A másolás idempotens; a verziószámot a sor végén írjuk.
        6 — a blokkos programok oszlopai (adat-átalakítás nincs).
+       7 — a javaslattal csökkentett gyakorlatok jelölése a piszkozaton (új oszlop).
      (A schemaVersion-t az index.js olvassa ki, az ensureColumns előtt.) */
   if (schemaVersion < 5) {
     db.exec(`
@@ -370,4 +373,6 @@ export function runMigrations(
   if (schemaVersion < 5) db.exec('PRAGMA user_version = 5');
   // 6 — blokkos programok: csak új oszlopok és táblák (ensureColumns, schema.js).
   if (schemaVersion < 6) db.exec('PRAGMA user_version = 6');
+  // 7 — a piszkozat advice_reduced oszlopa (ensureColumns).
+  if (schemaVersion < 7) db.exec('PRAGMA user_version = 7');
 }

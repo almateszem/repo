@@ -552,6 +552,24 @@ export function saveWorkoutDraft(userId, name, exercises, date, planId = null, w
   return { name, exercises, planId, workoutId };
 }
 
+/** Mely gyakorlatok súlyát csökkentette MA már a készenlét-javaslat. Egy
+    korábbi nap jelölése nem számít. */
+export function getAdviceReduced(userId, today) {
+  const row = db.prepare('SELECT advice_reduced FROM workout_draft WHERE user_id = ?').get(userId);
+  const marked = row?.advice_reduced ? JSON.parse(row.advice_reduced) : null;
+  return marked?.date === today ? marked.names : [];
+}
+
+/** A ma csökkentett gyakorlatok feljegyzése a meglévő piszkozatra; a nap
+    korábbi jelölései megmaradnak. */
+export function markAdviceReduced(userId, today, names) {
+  const all = [...new Set([...getAdviceReduced(userId, today), ...names])];
+  db.prepare('UPDATE workout_draft SET advice_reduced = ? WHERE user_id = ?').run(
+    JSON.stringify({ date: today, names: all }),
+    userId,
+  );
+}
+
 /** A piszkozat törlése — az „Edzés befejezése" hívja, miután az edzés bekerült
     a naplóba. Így ugyanaznap új edzés kezdhető, a lezárt edzés nem ragad az
     Edzés oldalon, és nem lehet másodszor is (duplikátumként) lenaplózni. */

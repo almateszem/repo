@@ -300,6 +300,10 @@ export function createSchema() {
       -- befejezés, hogy a meglévő sort kell FRISSÍTENIE: enélkül a javított edzés
       -- mai edzésként íródna be, és elcsúszna a napló időrendje.
       workout_id INTEGER,
+      -- Mely gyakorlatok súlyát csökkentette már a készenlét-javaslat, és melyik
+      -- napon: JSON { date, names } (NULL = még semmit). Az automatikus mentés
+      -- nem nyúl hozzá; a piszkozattal együtt törlődik.
+      advice_reduced TEXT,
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     -- Napi regenerációs check-in: felhasználónként és naponta egy sor.

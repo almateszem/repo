@@ -9,6 +9,7 @@ import { streakFromDates } from '../coaching.js';
 import { shiftDate } from '../dates.js';
 import {
   getActivePlan,
+  getAdviceReduced,
   getCheckins,
   getCollection,
   getDeclaredMaxes,
@@ -18,6 +19,7 @@ import {
   getWeightLog,
   getWorkoutDraft,
   getWorkouts,
+  markAdviceReduced,
   saveWorkoutDraft,
 } from '../db.js';
 import { cycleDay } from '../plan-week.js';
@@ -90,6 +92,7 @@ export function adviceFor(
     template,
     empty ? null : readinessReport(userId, todayDate, loadWorkouts?.()),
     getCollection('exerciseCatalog') || [],
+    getAdviceReduced(userId, todayDate),
   );
 }
 
@@ -101,8 +104,10 @@ export function adviceFor(
 export function applySessionAdvice(userId, todayDate, token, loadWorkouts = undefined) {
   const template = workoutTemplate(userId, todayDate);
   const { items, token: current } = adviceFor(userId, todayDate, template, loadWorkouts);
-  if (items.length === 0) return { applied: 0 };
+  // Előbb az elavultság: a már elfogadott javaslatra üres lista jön, de a
+  // második kattintásnak ott is a friss naplót kell kapnia.
   if (token !== current) return { applied: 0, stale: true };
+  if (items.length === 0) return { applied: 0 };
 
   const exercises = applyAdvice(template.exercises, items);
 
@@ -120,6 +125,8 @@ export function applySessionAdvice(userId, todayDate, token, loadWorkouts = unde
     template.planId ?? null,
     template.workoutId ?? null,
   );
+  const reduced = items.filter((item) => item.action === 'reduce').map((item) => item.name);
+  if (reduced.length > 0) markAdviceReduced(userId, todayDate, reduced);
   return { applied: items.length };
 }
 

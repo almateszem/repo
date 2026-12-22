@@ -6,7 +6,7 @@
  * hívóé.
  */
 import { createHash } from 'node:crypto';
-import { MUSCLE_GROUPS, PAIN_BLOCK, resolveExerciseLoad } from './muscles.js';
+import { MUSCLE_GROUPS, PAIN_BLOCK, normalizeName, resolveExerciseLoad } from './muscles.js';
 import { formatDecimal } from './numbers.js';
 import { reduceWeight } from './exercise-advice.js';
 
@@ -110,13 +110,18 @@ const weightText = (value) => String(Math.round(value * 10) / 10);
 
     A visszatérés { name, items }; üres items = nincs mit javasolni, és
     ilyenkor a felület fel sem dobja az ablakot. Üres naplónál a `report`
-    null is lehet: a hívó ilyenkor nem számol készenlétet. */
-export function sessionAdvice(template, report, catalog) {
+    null is lehet: a hívó ilyenkor nem számol készenlétet.
+
+    A `reducedToday` a ma már csökkentett gyakorlatok neve: ezekre nincs újabb
+    levétel, különben minden újramentett check-in tovább vinné lefelé a súlyt.
+    A fájdalom miatti kihagyás rájuk is érvényes. */
+export function sessionAdvice(template, report, catalog, reducedToday = []) {
   if (!template || !Array.isArray(template.exercises) || template.exercises.length === 0) {
     return { name: null, items: [] };
   }
 
   const byKey = Object.fromEntries(report.muscles.map((m) => [m.key, m]));
+  const alreadyReduced = new Set(reducedToday.map(normalizeName));
   const items = [];
 
   template.exercises.forEach((exercise, index) => {
@@ -145,10 +150,16 @@ export function sessionAdvice(template, report, catalog) {
       return;
     }
 
-    const worst = groups.slice().sort((a, b) => a.readiness - b.readiness)[0];
-    if (!worst || worst.readiness >= LOW_MUSCLE_READINESS) return;
+    if (alreadyReduced.has(normalizeName(exercise.name))) return;
 
-    const ratio = worst.readiness < VERY_LOW_MUSCLE ? REDUCE_HARD : REDUCE_SOFT;
+    const worst = groups.slice().sort((a, b) => a.readiness - b.readiness)[0];
+    const tired = Boolean(worst) && worst.readiness < LOW_MUSCLE_READINESS;
+    /* Napi korlát (rossz közérzet, kimerültség + stressz, erős fájdalom): a
+       pihent izom gyakorlatát is visszavesszük, hogy a napló ugyanazt mondja,
+       mint a készenlét. A fáradt izom levételéhez nem adódik hozzá. */
+    if (!tired && report.dayLimits.length === 0) return;
+
+    const ratio = tired && worst.readiness < VERY_LOW_MUSCLE ? REDUCE_HARD : REDUCE_SOFT;
     // Csak akkor van értelme javasolni, ha tényleg lejjebb tudunk menni.
     const weights = pending
       .map((set) => Number(set.weight))
@@ -161,7 +172,9 @@ export function sessionAdvice(template, report, catalog) {
       name: exercise.name,
       action: 'reduce',
       percent: Math.round(ratio * 100),
-      reason: `${worst.label} még nem állt helyre (${worst.readiness}%)`,
+      reason: tired
+        ? `${worst.label} még nem állt helyre (${worst.readiness}%)`
+        : `visszafogott nap: ${report.dayLimits.join(', ')}`,
       detail: `a legnehezebb szett ${formatDecimal(heaviest)} kg → ${formatDecimal(reduceWeight(heaviest, ratio))} kg`,
     });
   });

@@ -88,6 +88,6 @@ test('a bemondott csúcs megmarad, és a séma-verzió a legfrissebb (6) lesz', 
   assert.equal(squat.max_1rm, 130);
   assert.equal(squat.source, 'declared');
   const raw = new DatabaseSync(DB_PATH);
-  assert.equal(raw.prepare('PRAGMA user_version').get().user_version, 6);
+  assert.equal(raw.prepare('PRAGMA user_version').get().user_version, 7);
   raw.close();
 });

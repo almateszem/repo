@@ -340,7 +340,10 @@ torzít, a fáradtság Banister-féle exponenciális csillapítással megy) — 
 három konkrét dolog magyarázta a félreérzést. Mindhárom 2026-09-13-án
 javítva (ld. a 3. részt); ami a javítás közben nyitva maradt, az itt áll.
 
-[ ] A mai edzés-javaslat (sessionAdvice) nem látja a sapkákat
+[x] A mai edzés-javaslat (sessionAdvice) nem látja a sapkákat
+    KÉSZ 2026-12-22: élő korlátnál a hátralévő szettekre 10% levételt javasol,
+    jóváhagyással (recovery.js -> dayLimits, tests/server/session-advice.test.js).
+    Az eredeti leírás:
     Hely: server/server.js -> sessionAdvice / applySessionAdvice. A
     „készenlét-javaslat" ablak és az általa ÁTÍRT napló csak az izomcsoport-
     readinessből és a fájdalomból dolgozik. 1-es közérzet vagy kimerültség +
