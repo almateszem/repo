@@ -7,6 +7,8 @@
  */
 import {
   PAIN_BLOCK,
+  RELEVANT_LOAD,
+  isAxialLift,
   normalizeName,
   painCeiling,
   primaryGroup,
@@ -60,18 +62,14 @@ function recommend(readiness, { prWindow }) {
       volumeDelta: '−1 szett',
       text: 'normál súly, −1 szett',
     };
-  if (readiness >= 60)
-    return {
-      verdict: 'reduce',
-      loadDelta: '−5–10%',
-      volumeDelta: '−25%',
-      text: 'csökkentett súly és volumen',
-    };
+  /* Itt a gyakorlat maga fáradt (tegnap volt, feszes idegrendszer), de a
+     súlylevételnek nincs oka (weightReduction): a sorozatszám csökken. */
   return {
-    verdict: 'skip',
-    loadDelta: '−15%',
-    volumeDelta: '−50%',
-    text: 'technikai nap vagy hagyd ki',
+    verdict: 'trim',
+    loadDelta: 'normál',
+    volumeDelta: readiness >= 60 ? '−25%' : '−50%',
+    text:
+      readiness >= 60 ? 'normál súly, negyedével kevesebb szett' : 'normál súly, feleannyi szett',
   };
 }
 
@@ -86,10 +84,60 @@ const LAYOFF_STEPS = [
 /** A gyakorlat elsődleges izmának kihagyása: `{ days, ratio }`, vagy null, ha
     nem volt érdemi kihagyás, vagy sosem edzették. Az IZOM számít, nem a
     gyakorlat: aki közben lábtolt, annak a guggolás nem visszatérés. */
-export function layoffOf(load, muscleByKey) {
+function layoffOf(load, muscleByKey) {
   const days = muscleByKey[primaryGroup(load)]?.layoffDays ?? null;
   const step = days === null ? undefined : LAYOFF_STEPS.find(({ minDays }) => days >= minDays);
   return step ? { days, ratio: step.ratio } : null;
+}
+
+/** E alatti izom-készenlétnél könnyebb súlyt javaslunk. A motor a modell és a
+    bejelentett érzet közül a rosszabbat adja (recovery.js → muscleReadiness),
+    tehát a 4-es izomláz (60) már ide esik, a 3-as (70) még nem. */
+export const LOW_MUSCLE_READINESS = 70;
+/** E alatt nagyobb levételt (pl. 5-ös izomláz, bukásig vitt munka másnapja). */
+const VERY_LOW_MUSCLE = 55;
+/** Ez alatti idegrendszeri készenlétnél a nehéz alapgyakorlat könnyebb. */
+const LOW_CNS = 30;
+const REDUCE_HARD = 0.15;
+const REDUCE_SOFT = 0.1;
+
+/** A gyakorlat figyelendő izmai: amelyik érdemben dolgozik benne (a fáradtság
+    ezeken számít), és amelyik fáj — az bármekkora részesedéssel. */
+export const workingMuscles = (load, muscleByKey) =>
+  Object.entries(load)
+    .filter(([key, share]) => share >= RELEVANT_LOAD || muscleByKey[key]?.painLimited)
+    .map(([key]) => muscleByKey[key])
+    .filter(Boolean);
+
+/**
+ * Mennyivel legyen könnyebb ma egy gyakorlat, és miért: `{ ratio, text }`, vagy
+ * null, ha mehet a tervezett súly.
+ *
+ * Ez az EGYETLEN hely, ahol a súlyról döntünk: a gyakorlat-kártya és a mai
+ * edzés javaslata is ezt hívja. Korábban külön szabályokból dolgoztak, és
+ * ugyanarra a gyakorlatra mást mondhattak. Az okok nem adódnak össze: a
+ * legnagyobb levétel érvényes, egyenlőnél a felsorolásban előbbi.
+ */
+export function weightReduction({ name, load, muscleByKey, cns, dayLimits }) {
+  const reasons = [];
+  const worst = workingMuscles(load, muscleByKey).sort((a, b) => a.readiness - b.readiness)[0];
+  if (worst && worst.readiness < LOW_MUSCLE_READINESS) {
+    reasons.push({
+      ratio: worst.readiness < VERY_LOW_MUSCLE ? REDUCE_HARD : REDUCE_SOFT,
+      text: worst.painLimited
+        ? `fájdalmat jeleztél ide: ${worst.label} (${worst.pain}/10)`
+        : `${worst.label} még nem állt helyre (${worst.readiness}%)`,
+    });
+  }
+  const layoff = layoffOf(load, muscleByKey);
+  if (layoff) reasons.push({ ratio: layoff.ratio, text: `${layoff.days} nap kihagyás után` });
+  if (dayLimits.length > 0) {
+    reasons.push({ ratio: REDUCE_SOFT, text: `visszafogott nap: ${dayLimits.join(', ')}` });
+  }
+  if (cns !== null && cns < LOW_CNS && isAxialLift(name)) {
+    reasons.push({ ratio: REDUCE_SOFT, text: `az idegrendszer még fáradt (${cns}%)` });
+  }
+  return reasons.sort((a, b) => b.ratio - a.ratio)[0] ?? null;
 }
 
 /** A súlycsökkentés a konditerem valóságához igazodik: tárcsa-lépcsőre,
@@ -140,6 +188,7 @@ export function exerciseReadiness({
   declared = [],
   overall = null,
   ceiling = null,
+  dayLimits = [],
 }) {
   const byKey = Object.fromEntries(muscles.map((m) => [m.key, m.readiness]));
   const muscleByKey = Object.fromEntries(muscles.map((m) => [m.key, m]));
@@ -229,17 +278,18 @@ export function exerciseReadiness({
 
     const rounded = Math.round(clamp(readiness, 0, 100));
     const advice = recommend(rounded, { prWindow });
-    const layoff = layoffOf(load, muscleByKey);
-    // A kipihent izom nem edzett izom: hosszú kihagyás után nem jár teljes súly.
-    const eased =
-      layoff && advice.verdict !== 'skip'
-        ? {
-            verdict: 'reduce',
-            loadDelta: `−${layoff.ratio * 100}%`,
-            volumeDelta: '−25%',
-            text: `${layoff.days} nap kihagyás után könnyebb súllyal`,
-          }
-        : advice;
+    const reduction = weightReduction({ name: entry.name, load, muscleByKey, cns, dayLimits });
+    const eased = reduction
+      ? {
+          verdict: rounded < 60 ? 'skip' : 'reduce',
+          loadDelta: `−${Math.round(reduction.ratio * 100)}%`,
+          volumeDelta: rounded < 60 ? '−50%' : '−25%',
+          text:
+            rounded < 60
+              ? `technikai nap vagy hagyd ki — ${reduction.text}`
+              : `könnyebb súllyal — ${reduction.text}`,
+        }
+      : advice;
     return {
       name: entry.name,
       readiness: rounded,

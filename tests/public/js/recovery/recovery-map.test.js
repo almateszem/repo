@@ -244,3 +244,11 @@ test('dashboardQuote: az Áttekintő a Regenerációra utal, nem „lent"-re', (
   assert.ok(lines.includes(DETAILS_ON_RECOVERY), lines);
   assert.doesNotMatch(lines, /lent/);
 });
+
+test('mai check-in nélkül a korlátozott pontszám nem „fáradt vagy"', () => {
+  const text = 'Töltsd ki a mai check-int — enélkül csak a naplódból becslünk.';
+  assert.equal(verdictText({ overall: 65, checkin: { present: false } }), text);
+  assert.equal(dashboardQuote({ readiness: 65, checkinPresent: false }).join(' '), text);
+  assert.match(verdictText({ overall: 65, checkin: { present: true } }), /Fáradt vagy/);
+  assert.match(verdictText({ overall: 40, checkin: { present: false } }), /pihenést kér/);
+});

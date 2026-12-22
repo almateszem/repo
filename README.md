@@ -476,8 +476,10 @@ szét, mint bármelyik ki nem töltött mezőé.
   készenlétét csökkenti (6-os: legfeljebb 40). Mai check-in nélkül a legutóbbi,
   legfeljebb 3 napos fájdalom marad érvényben. 6 óránál kevesebb alvás 70-re (5
   óra), 55-re (4 óra), illetve 40-re (3 óra vagy kevesebb) korlátoz; a nagyon rossz
-  közérzet és az alacsony energia + magas stressz együttese 40-re — ezt egy
-  súlyozott átlag elmosná. Sapkás napon a gyakorlat-ajánlás sem lehet jobb a
+  közérzet 40-re. Az alacsony energia (3 alatt) és a magas stressz (3 fölött)
+  lépései összeadódnak: 75, 55, 45, 40 a korlát — ezt egy súlyozott átlag
+  elmosná. Mai check-in nélkül a pontszám legfeljebb 65, és minden
+  megválaszolt gyors kérdés lazít rajta. Sapkás napon a gyakorlat-ajánlás sem lehet jobb a
   napnál.
 - **Hiányos vagy hibás adat**: pontszám csak legalább 0.30 összsúlyú jelen lévő
   komponensből van (a fájdalom tiltása enélkül is él); hiányos mai check-innel a
@@ -486,6 +488,11 @@ szét, mint bármelyik ki nem töltött mezőé.
   a motor a szokásossal számol. Az elmúlt hét fel nem ismert gyakorlatait a
   riport kiírja. A testsúlyos gyakorlatok változatait a motor név alapján is
   felismeri (`engineBaseLoad`), a rekordok továbbra is a pontos táblából élnek.
+- **Megszokott terhelés**: a saját szint az általános referencia másfélszereséig
+  teljesen számít, fölötte tompítva (`adaptedRef`) — a tartós túlterhelés így
+  nem válik „normálissá".
+- **Egy súlyszabály**: a gyakorlat-kártya és a mai edzés javaslata ugyanabból a
+  függvényből (`weightReduction`) veszi, mennyivel legyen könnyebb a súly.
 - **Kihagyás**: ha a gyakorlat fő izma több mint 3 hete nem dolgozott, 10%-kal, 8
   héttől 20%-kal könnyebb súlyt javasol — a kipihent izom nem edzett izom.
 - **„Mi húz vissza"**: a riport `limiting` mezője a leggyengébb jelen lévő

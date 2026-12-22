@@ -98,10 +98,21 @@ const COMPONENT_LABELS = {
   nutrition: 'Táplálkozás',
 };
 
-/* Szubjektív padló: ha a sportoló egyszerre kimerült ÉS stresszes, a pihent
-   izom és a nulla terhelés (együtt a nevező harmada) nem húzhatja „edzhetsz"
-   tartományba a napot. Ugyanaz a 40, mint a nagyon rossz közérzetnél. */
-const SUBJECTIVE_FLOOR = { maxEnergy: 2, minStress: 4, cap: 40 };
+/* Szubjektív korlát: a kimerültség (energia 3 alatt) és a feszültség (stressz 3
+   fölött) lépései összeadódnak, és lépésenként szorosabb korlátot adnak. A
+   pihent izom és a nulla terhelés (együtt a nevező harmada) így nem húzhatja
+   „edzhetsz" tartományba a napot. Korábban egyetlen lépcső volt: 2-es
+   energiánál a 3-as stressz 73, a 4-es 40 pontot adott. Napi korlátnak (a mai
+   edzésre is visszaható jelnek) csak a KETTŐ EGYÜTT számít. */
+const STRAIN_CAPS = [100, 75, 55, 45, 40];
+
+/* A meg nem válaszolt gyors-kérdések (QUICK_FIELDS) korlátja: teljes check-in
+   nélkül legfeljebb 65, válaszonként lazul. Enélkül megérte kihagyni: a napló
+   magában 92-t adott, átlagos válaszokkal 66–70-et. */
+const NO_CHECKIN_CAP = 65; // nem lehet az edzői riasztás (coaching.js → LOW_READINESS) alatt
+/** Mai check-in nélkül egy gyakorlat legfeljebb „normál" lehet: rekordra vagy
+    nehezebb sorozatra csak a mai állapot ismeretében biztatunk. */
+const NO_CHECKIN_EXERCISE_CEILING = 89;
 
 /** Ennyi összsúlyú jelen lévő komponens kell a pontszámhoz. Enélkül egyetlen
     „energia: 5" válaszból 100 lett. A napló önmagában (izom + terhelés) épp
@@ -314,6 +325,20 @@ function trainingDayCount(byDay) {
     korábbra tolása a CNS-t 66-ról 20-ra vitte. */
 const blendRef = (general, personal, weight) => (1 - weight) * general + weight * personal;
 
+/** A megszokott terhelés mint mérce. Az általános referencia ADAPTED_RANGE-
+    szereséig a saját szint teljesen számít (az edzett sportoló többet bír), a
+    fölötte lévő rész viszont tompítva. Korábban a mérce korlátlanul együtt nőtt
+    a terheléssel, ezért négy hét után a napi 3 és a 20 bukásos szett szinte
+    ugyanazt a pontszámot adta — a tartós túlterhelés láthatatlan volt.
+    A két szám mért kompromisszum: tests/server/recovery-model.test.js (a
+    túlterhelés látszik) és recovery-calibration.test.js (a megszokott nem). */
+const ADAPTED_RANGE = 1.5;
+const ADAPTATION = 0.5;
+function adaptedRef(personal, general) {
+  const limit = general * ADAPTED_RANGE;
+  return personal <= limit ? personal : limit * (personal / limit) ** ADAPTATION;
+}
+
 function muscleReadiness({ byDay, checkin, pain, refWeight, hasAnyWorkout, sinceTrained }) {
   const soreness = checkin?.soreness ?? {};
 
@@ -337,7 +362,7 @@ function muscleReadiness({ byDay, checkin, pain, refWeight, hasAnyWorkout, since
     const absoluteRef = ABS_GROUP_REF[group];
     const base = blendRef(
       absoluteRef,
-      personalRef[group] > 0 ? Math.max(personalRef[group], absoluteRef) : absoluteRef,
+      adaptedRef(Math.max(personalRef[group], absoluteRef), absoluteRef),
       refWeight,
     );
     const modelled = 100 * (1 - clamp01(damage / (base * MUSCLE_REF_MULT)));
@@ -405,7 +430,7 @@ function cnsReadiness({ byDay, sleep, bodyWeight, refWeight, hasAnyWorkout }) {
   const chronic = dailyAverage(byDay, CHRONIC_WINDOW_DAYS, (bucket) => bucket.cns);
   const ref = blendRef(
     absoluteRef,
-    Math.max(chronic * FATIGUE_REF_MULT, absoluteRef * 0.4),
+    adaptedRef(Math.max(chronic * FATIGUE_REF_MULT, absoluteRef * 0.4), absoluteRef),
     refWeight,
   );
 
@@ -604,7 +629,7 @@ export function computeReadiness({
   const absFatigueRef = ABS_FATIGUE_REF * (bodyWeight / REF_BODY_WEIGHT);
   const fatigueRef = blendRef(
     absFatigueRef,
-    Math.max(chronicDaily * FATIGUE_REF_MULT, absFatigueRef * 0.4),
+    adaptedRef(Math.max(chronicDaily * FATIGUE_REF_MULT, absFatigueRef * 0.4), absFatigueRef),
     refWeight,
   );
   /* Ugyanaz a szabály a terhelésre: ha SOSEM naplózott edzést, a „nulla
@@ -652,6 +677,10 @@ export function computeReadiness({
     present: scores[key] !== null,
   }));
 
+  const missing = checkin
+    ? QUICK_FIELDS.filter(([key]) => checkin[key] === null).map(([, label]) => label)
+    : QUICK_FIELDS.map(([, label]) => label);
+
   // — Sapkák: olyan állapotok, amiket egy súlyozott átlag elmosna, pedig
   //   felülírják az egész napot.
   const caps = [];
@@ -695,18 +724,31 @@ export function computeReadiness({
         );
       }
     }
-    const { maxEnergy, minStress, cap } = SUBJECTIVE_FLOOR;
-    const energy = checkin?.energy ?? null;
-    const stress = checkin?.stress ?? null;
-    // Mindkét jel KELL: a hiányzó mezőből nem következtetünk rossz állapotra.
-    if (energy !== null && stress !== null && energy <= maxEnergy && stress >= minStress) {
-      dayLimits.push('alacsony energia és magas stressz');
-      if (overall > cap) {
-        overall = cap;
-        caps.push(
-          `Alacsony energia és magas stressz — a készenlét ${cap}%-ra korlátozva, bármennyire pihent az izom.`,
-        );
-      }
+    // A hiányzó mezőből nem következtetünk rossz állapotra.
+    const tired = Math.max(0, 3 - (checkin?.energy ?? 3));
+    const tense = Math.max(0, (checkin?.stress ?? 3) - 3);
+    if (tired > 0 && tense > 0) dayLimits.push('alacsony energia és magas stressz');
+    const strainCap = STRAIN_CAPS[tired + tense];
+    if (overall > strainCap) {
+      overall = strainCap;
+      const cause =
+        tired > 0 && tense > 0
+          ? 'Alacsony energia és magas stressz'
+          : tired > 0
+            ? 'Alacsony energia'
+            : 'Magas stressz';
+      caps.push(`${cause} — a készenlét ${strainCap}%-ra korlátozva, bármennyire pihent az izom.`);
+    }
+    const answerCap = Math.round(
+      100 - ((100 - NO_CHECKIN_CAP) * missing.length) / QUICK_FIELDS.length,
+    );
+    if (overall > answerCap) {
+      overall = answerCap;
+      caps.push(
+        checkin
+          ? `Hiányos a mai check-in — a készenlét legfeljebb ${answerCap}%.`
+          : `Nincs mai check-in — a készenlét legfeljebb ${answerCap}%, amíg nem tudjuk, hogy vagy.`,
+      );
     }
   }
 
@@ -729,9 +771,6 @@ export function computeReadiness({
   const trainingDays = trainingDayCount(byDay);
   const missingTrainingDays = PERSONAL_REF_MIN_TRAINING_DAYS - trainingDays;
   const missingCheckins = CONFIDENT_CHECKINS - checkinCount;
-  const missing = checkin
-    ? QUICK_FIELDS.filter(([key]) => checkin[key] === null).map(([, label]) => label)
-    : QUICK_FIELDS.map(([, label]) => label);
   let confidence;
   let confidenceNote;
   if (checkin && missing.length > MAX_MISSING_FOR_MEDIUM) {
@@ -792,7 +831,8 @@ export function computeReadiness({
       /* A korlát az egész napot írja felül — a gyakorlatokét is. A `dayLimits`
          dönt, nem a `caps`: az utóbbi üres, ha a nap eleve a korlát alatt van,
          és épp a legrosszabb napokon maradt el a gyakorlatok korlátja. */
-      ceiling: dayLimits.length > 0 ? overall : null,
+      ceiling: dayLimits.length > 0 ? overall : checkin ? null : NO_CHECKIN_EXERCISE_CEILING,
+      dayLimits,
     }),
     caps,
     dayLimits,

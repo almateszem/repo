@@ -310,6 +310,25 @@ test('fájdalomszabály a check-inből: a napi pain.general 8 → program-mid', 
   assert.match(t.suggestions[0].reason, /fájdalom = 8 ≥ 7/);
 });
 
+test('készenlét-szabály: a kihagyott check-in hiányzó adat, nem alacsony készenlét', () => {
+  const LOW_READY = {
+    ...PAIN,
+    when: { t: 'cmp', op: '<', a: stat('readiness'), b: num(70) },
+  };
+  const sourceAfter = (checkin) => {
+    const { uid, plan } = setup([LOW_READY]);
+    activate(uid, plan);
+    const sets = [{ reps: '5', weight: '60', rpe: '7', type: 'work', done: true }];
+    db.addWorkout(uid, 'Szabad', D(0), [{ name: 'Guggolás', sets }], null);
+    if (checkin) db.saveCheckin(uid, D(1), checkin);
+    doDay(uid, plan, D(1));
+    return run.programTemplate(uid, db.getPlan(uid, plan.id), D(2)).source;
+  };
+  assert.equal(sourceAfter(null), 'program');
+  const tired = { sleepHours: 5, sleepQuality: 2, energy: 1, stress: 5, mood: 2 };
+  assert.equal(sourceAfter(tired), 'program-mid');
+});
+
 test('decideMid null → a TM marad, jön a következő nap', () => {
   const { uid, plan } = setup([PAIN]);
   activate(uid, plan);

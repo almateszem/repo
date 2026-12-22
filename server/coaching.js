@@ -40,7 +40,7 @@ const WINDOW_DAYS = 28;
 const ACTIVITY_LIMIT = 4;
 
 /* ---- Küszöbök a figyelmeztetésekhez ---- */
-const LOW_READINESS = 65; // ez alatt a készenlét már riasztás
+export const LOW_READINESS = 65; // ez alatt a készenlét már riasztás
 const MISSED_LIMIT = 2; // ennyi kihagyott edzéstől jelzünk a héten
 const STALE_CHECKIN_DAYS = 4; // ennyi napja nincs check-in → jelzés
 const INACTIVE_DAYS = 7; // ennyi napja nem edzett → jelzés

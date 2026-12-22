@@ -92,6 +92,12 @@ export function verdictText(report, { details = 'below' } = {}) {
       ? `Rendben vagy — egyes gyakorlatoknál vissza kell venni, ${where}.`
       : 'Rendben vagy — tartsd a tervezett terhelést.';
   }
+  /* Mai check-in nélkül a motor korlátozza a pontszámot (recovery.js →
+     NO_CHECKIN_CAP): ez hiányzó adat, nem fáradtság. */
+  const checkinPresent = report.checkin?.present ?? report.checkinPresent;
+  if (checkinPresent === false && overall >= 55) {
+    return 'Töltsd ki a mai check-int — enélkül csak a naplódból becslünk.';
+  }
   return overall >= 55
     ? 'Fáradt vagy — érdemes visszavenni a volumenből.'
     : 'A tested pihenést kér — ma inkább könnyű nap.';

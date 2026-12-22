@@ -251,12 +251,15 @@ export function onWorkoutSaved(userId, workout, today) {
      programSaveBlock már a route-on megfogja, ez csak a védőháló. */
   if (!state || state.pending || state.mid) return;
   const pos = Math.min(state.pos, total(plan) - 1);
-  const readiness =
-    readinessReport(
-      userId,
-      today,
-      getWorkouts(userId).filter((w) => w.id !== workout.id),
-    ).overall ?? null;
+  const report = readinessReport(
+    userId,
+    today,
+    getWorkouts(userId).filter((w) => w.id !== workout.id),
+  );
+  /* A szabályok az időszak legalacsonyabb készenlétét nézik. Check-in nélkül a
+     motor korlátozza a pontszámot (recovery.js → NO_CHECKIN_CAP): az hiányzó
+     adat, nem alacsony készenlét, és nem indíthat el egy szabályt. */
+  const readiness = report.checkin.present ? report.overall : null;
   if (!tagProgramWorkout(userId, workout.id, state.cycle, pos, readiness)) return;
   const next = pos + 1;
   setProgramPos(userId, plan.id, next);

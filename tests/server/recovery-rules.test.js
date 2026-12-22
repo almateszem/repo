@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { computeReadiness } from '../../server/recovery.js';
+import { sessionAdvice } from '../../server/session-advice.js';
 import { shiftDate } from '../../server/dates.js';
 
 const TODAY = '2026.03.15';
@@ -162,6 +163,24 @@ test('szabály: korlátos napon egy gyakorlat sem lehet jobb a napnál', () => {
           `${name}: ${readiness}, a nap: ${report.overall} (${report.dayLimits.join(', ')})`,
         );
       }
+      return true;
+    },
+  });
+});
+
+test('szabály: a kártya és a mai edzés ugyanazt a súlyt mondja', () => {
+  checkRule({
+    check({ report }) {
+      if (report.exercises.length === 0) return false;
+      const sets = [{ reps: 5, weight: 100, done: false }];
+      const exercises = report.exercises.map(({ name }) => ({ name, sets }));
+      const { items } = sessionAdvice({ name: 'Mai', exercises }, report, []);
+      report.exercises.forEach((card, index) => {
+        const item = items.find((entry) => entry.index === index);
+        const planned = !item ? 'normál' : item.action === 'reduce' ? `−${item.percent}%` : '—';
+        const shown = card.verdict === 'pr' ? 'normál' : card.loadDelta;
+        assert.equal(shown, planned, `${card.name}: ${JSON.stringify([card, item])}`);
+      });
       return true;
     },
   });

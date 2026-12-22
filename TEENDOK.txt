@@ -1290,6 +1290,7 @@ valódi motoron mérve (nem kézzel), előtte → utána.
     JAVÍTVA: szubjektív padló-sapka — energia ≤ 2 ÉS stressz ≥ 4 esetén max
     40, indoklással a sapkák között (recovery.js -> SUBJECTIVE_FLOOR). A
     példa most 40. Mindkét jel kell: a hiányzó mezőből nem következtetünk.
+    (2026-12-22 óta fokozatos: recovery.js -> STRAIN_CAPS.)
 
 [x] Az ajánlás csak a végszámból dolgozott   (2026-09-13)
     JAVÍTVA két helyen:
