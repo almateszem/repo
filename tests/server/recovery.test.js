@@ -542,6 +542,23 @@ test('sapkás napon a gyakorlat-ajánlás sem lehet jobb az összesítettnél', 
   );
 });
 
+test('a korlát a gyakorlatokra akkor is áll, ha a nap eleve alatta van', () => {
+  // Az összesített itt már levágás nélkül is 40 alatt van, tehát a `caps` üres.
+  const report = run({
+    checkins: [fullCheckin({ sleepHours: 4, sleepQuality: 1, energy: 1, stress: 5, mood: 1 })],
+    workouts: [workout(7, 'Láb', HARD_LEG_DAY)],
+    nutrition: null,
+  });
+  assert.deepEqual(report.caps, [], 'nem volt mit levágni');
+  assert.ok(report.dayLimits.length > 0, 'a korlát mégis fennáll');
+  const squat = report.exercises.find((e) => e.name === 'Guggolás');
+  assert.ok(
+    squat.readiness <= report.overall,
+    `a gyakorlat (${squat.readiness}) nem lehet az összesített (${report.overall}) fölött`,
+  );
+  assert.equal(squat.verdict, 'skip');
+});
+
 /* ======================================================================
    Gyakorlat-ajánlások
    ====================================================================== */

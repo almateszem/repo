@@ -720,8 +720,10 @@ export function computeReadiness({
       catalog,
       declared: declaredMaxes,
       overall,
-      // A sapka az egész napot írja felül — a gyakorlatokét is.
-      ceiling: caps.length > 0 ? overall : null,
+      /* A korlát az egész napot írja felül — a gyakorlatokét is. A `dayLimits`
+         dönt, nem a `caps`: az utóbbi üres, ha a nap eleve a korlát alatt van,
+         és épp a legrosszabb napokon maradt el a gyakorlatok korlátja. */
+      ceiling: dayLimits.length > 0 ? overall : null,
     }),
     caps,
     dayLimits,

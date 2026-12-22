@@ -192,10 +192,12 @@ export function suggestExercises({ title, report = null, catalog, workouts = [] 
   /* A regeneráltság csak akkor jel, ha a motor tud róla valamit (known). A
      friss fiók 100-asa nem „teljesen pihent", hanem adathiány — ugyanaz a
      csapda, amit a recovery.js is kerül.
-     Sapkás napon (rossz közérzet, kimerültség + stressz, fájdalom) egy izom
+     Korlátos napon (rossz közérzet, kimerültség + stressz, fájdalom) egy izom
      sem lehet jobb a napnál: különben egy pihent mellre „92% regenerált"
-     indoklással hívnánk be valakit, akinek a motor könnyű napot mond. */
-  const ceiling = report?.caps?.length > 0 && report.overall !== null ? report.overall : null;
+     indoklással hívnánk be valakit, akinek a motor könnyű napot mond.
+     A `dayLimits` dönt, nem a `caps`: az utóbbi csak a tényleges levágást
+     jelzi, és üres, ha a nap eleve a korlát alatt van. */
+  const ceiling = report?.dayLimits?.length > 0 && report.overall !== null ? report.overall : null;
   const readinessOf = new Map(
     muscles
       .filter((m) => m.known)

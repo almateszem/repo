@@ -39,9 +39,13 @@ const CATALOG = [
 ];
 
 /** Riport a megadott izom-készenlétekkel; a nem említett csoport ismert és 50%. */
-const report = (readiness = {}, { pain = {}, known = true, caps = [], overall = 80 } = {}) => ({
+const report = (
+  readiness = {},
+  { pain = {}, known = true, dayLimits = [], overall = 80 } = {},
+) => ({
   overall,
-  caps,
+  caps: [],
+  dayLimits,
   muscles: MUSCLE_KEYS.map((key) => ({
     key,
     readiness: readiness[key] ?? 50,
@@ -212,15 +216,16 @@ test('friss fióknál (known: false) a 100% nem jel — csak a cím számít', (
   assert.deepEqual(result.suggestions, []);
 });
 
-test('sapkás napon egy izom sem lehet jobb a napnál', () => {
-  const capped = report({ chest: 95 }, { caps: ['közérzet'], overall: 40 });
+// A `caps` itt üres: a korlát akkor is áll, ha a pontszámból nem kellett levágni.
+test('korlátos napon egy izom sem lehet jobb a napnál', () => {
+  const capped = report({ chest: 95 }, { dayLimits: ['közérzet'], overall: 40 });
   const result = suggestExercises({ title: 'Mellnap', report: capped, catalog: CATALOG });
   assert.deepEqual(result.suggestions[0].reasons, [
     { kind: 'title', text: 'a címből: Mell' },
     { kind: 'low', text: 'Mell csak 40% regenerált' },
   ]);
   const fallback = suggestExercises({ title: '', report: capped, catalog: CATALOG });
-  assert.deepEqual(fallback.suggestions, [], 'cím nélkül sapkás napon nem hívunk be edzeni');
+  assert.deepEqual(fallback.suggestions, [], 'cím nélkül korlátos napon nem hívunk be edzeni');
 });
 
 /* ======================================================================
