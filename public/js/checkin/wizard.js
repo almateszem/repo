@@ -14,7 +14,7 @@ import { onDayChange } from '../shared/day.js';
 import { $, prefersReducedMotion } from '../shared/dom.js';
 import { hooks, shared } from '../shared/page-hooks.js';
 import { showToast } from '../shared/toast.js';
-import { onPageShow, setOnboardingLock } from '../app/router.js';
+import { navigate, onPageShow, setOnboardingLock } from '../app/router.js';
 import { renderDashboard } from '../dashboard/dashboard.js';
 import { handleStepClick } from '../shared/stepper.js';
 import {
@@ -119,7 +119,7 @@ async function setupCheckinWizard() {
   /* A lépések felé mutató felület. Egyetlen objektum, hogy a lépés-modulok
      szerződése egy helyen látszódjon — és hogy ne kelljen hét paramétert
      végigfűzni rajtuk. */
-  const nav = { goNext, goBack, setStep, renderStep, advanceSoon, cancelAdvance, submit };
+  const nav = { goNext, goBack, setStep, renderStep, advanceSoon, cancelAdvance, submit, finish };
 
   /** Lépésnév → renderelő. A renderelők a steps.js-ben és a steps-input.js-ben élnek. */
   const RENDERERS = {
@@ -167,8 +167,23 @@ async function setupCheckinWizard() {
     };
   }
 
+  /** Az összegzés gombjának állapota: mentés alatt tiltott, utána „Kész",
+    hibánál „Újrapróbálás" (a kattintás-kezelő a data-state-ből dönt). */
+  function setDoneState(btn, state) {
+    btn.dataset.state = state;
+    btn.disabled = state === 'saving';
+    btn.textContent = { saving: 'Mentés…', retry: 'Újrapróbálás', done: 'Kész' }[state];
+  }
+
+  let saving = false;
+
+  /** Automatikusan fut, amikor a kitöltés az összegzésre ér (renderSummary). */
   async function submit(btn, step) {
-    btn.disabled = true;
+    if (saving) return;
+    saving = true;
+    setDoneState(btn, 'saving');
+    const pending = $('[data-ci-pending]', step);
+    pending.textContent = 'Mentés és számolás…';
     try {
       const { checkin, weightEntry, readiness } = await api.saveCheckin(buildBody());
       mergeWeightEntry(weightEntry); // trend-diagram (Regeneráció) + Δ stat
@@ -187,16 +202,21 @@ async function setupCheckinWizard() {
       renderDashboard().catch((err) => console.error('Áttekintő frissítési hiba:', err));
 
       renderReadiness(step, readiness.overall, { animate: true });
-      btn.hidden = true;
-      $('[data-ci-saved]', step).hidden = false;
-      $('[data-ci-done-link]', step).hidden = false;
+      setDoneState(btn, 'done');
       showToast('Check-in mentve');
     } catch (err) {
       console.error(err);
+      pending.textContent = 'A mentés nem sikerült — próbáld újra.';
+      setDoneState(btn, 'retry');
       showToast(err.message || 'Nem sikerült menteni a check-int', 'error');
     } finally {
-      btn.disabled = false;
+      saving = false;
     }
+  }
+
+  /** „Kész": vissza az Áttekintőre. */
+  function finish() {
+    navigate('dashboard');
   }
 
   /* ---- Betöltés ---- */

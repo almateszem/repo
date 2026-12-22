@@ -310,15 +310,17 @@ function renderSummary(nav) {
   const showScore = ci.readiness !== null && ci.hadCheckin && !ci.dirty;
   renderReadiness(step, showScore ? ci.readiness.overall : null, { animate: false });
 
-  // Ebben a munkamenetben mentve → a gomb helyén a visszajelzés áll.
-  // Előre kitöltött, változatlan állapot → a pontszám már látszik, de a
-  // mentés elérhető marad (a részletes űrlap közben írhatott bele).
-  const saveBtn = $('[data-action="checkin-save"]', step);
-  saveBtn.hidden = ci.saved;
-  $('[data-ci-saved]', step).hidden = !ci.saved;
-  $('[data-ci-done-link]', step).hidden = !(ci.saved || showScore);
-
-  saveBtn.addEventListener('click', () => nav.submit(saveBtn, step));
+  // Az összegzésre érve a friss válaszok magától mentődnek — nincs külön
+  // Mentés gomb, amit el lehetne felejteni. Előre kitöltött, változatlan
+  // állapotnál (ma már volt check-in) nincs mit menteni: a pontszám látszik.
+  // A gomb a mentés után „Kész" (→ Áttekintő), hibánál „Újrapróbálás".
+  const doneBtn = $('[data-action="checkin-done"]', step);
+  doneBtn.addEventListener('click', () => {
+    if (doneBtn.dataset.state === 'retry') nav.submit(doneBtn, step);
+    else nav.finish();
+  });
+  const needsSave = !ci.saved && (ci.dirty || !ci.hadCheckin);
+  if (needsSave) nav.submit(doneBtn, step);
   return step;
 }
 

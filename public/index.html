@@ -2441,7 +2441,7 @@
                         inputmode="decimal"
                         min="30"
                         max="300"
-                        step="0.1"
+                        step="0.5"
                         placeholder="pl. 82.5"
                         autocomplete="off"
                       />
@@ -4152,8 +4152,9 @@
       </div>
     </template>
 
-    <!-- Összegzés. A készenlét-szám a SZERVERTŐL jön: mentés előtt szándékosan
-       nincs szám, csak a magyarázó sor (nem teszünk kitalált értéket a lapra). -->
+    <!-- Összegzés. A készenlét-szám a SZERVERTŐL jön: a (automatikus) mentés
+       előtt szándékosan nincs szám, csak a magyarázó sor (nem teszünk
+       kitalált értéket a lapra). -->
     <template id="tpl-ci-summary">
       <div class="ci-step">
         <div class="ci-head-block">
@@ -4178,18 +4179,17 @@
         </div>
         <dl class="ci-summary ds-card" data-ci-summary></dl>
         <div class="ci-summary-actions">
-          <!-- .ci-primary--solo: a Mentés nem navigál tovább (nincs nyíl-
-             testvére), ezért a .ds-cta alap space-between-je helyett középre
-             igazítva marad. -->
+          <!-- Az összegzésre érve a check-in magától mentődik (wizard.js
+             submit). A gomb a mentés alatt tiltott, siker után „Kész" és az
+             Áttekintőre visz, hiba esetén „Újrapróbálás" lesz belőle.
+             .ci-primary--solo: nincs nyíl-testvére, ezért középre igazítva. -->
           <button
             class="ci-primary ds-cta ci-primary--solo"
             type="button"
-            data-action="checkin-save"
+            data-action="checkin-done"
           >
-            Mentés
+            Kész
           </button>
-          <p class="ci-saved" data-ci-saved hidden>Mentve ✓</p>
-          <a class="ci-exit" href="#recovery" data-ci-done-link hidden>Vissza a regenerációhoz</a>
         </div>
       </div>
     </template>

@@ -661,18 +661,12 @@ body[data-onboarding] :is(.app-chrome, .side-nav, .nav-ring-wrap, .nav-ring-fade
   text-align: right;
 }
 
+/* NEM margin-top: auto. A többi lépésen a .ci-stage (flex: 1) tölti ki a
+   képernyőt, így ott a lent ülő gomb természetes. Az összegzésnek nincs ilyen
+   kitöltője: az auto margó a lista és a gomb közé tett üres lyukat (magas
+   ablakban 100+ px). Itt a gomb a tartalmat követi; a térközt a
+   .ci-primary saját felső margója adja. */
 .ci-summary-actions {
   display: grid;
   gap: var(--sp-5);
-  margin-top: auto;
-}
-
-.ci-saved {
-  margin: var(--sp-7) 0 0;
-  padding: var(--sp-7);
-  border-radius: var(--r-pill);
-  background: rgba(74, 210, 149, 0.14);
-  font-weight: 800;
-  text-align: center;
-  color: var(--c-ok);
 }
