@@ -499,6 +499,13 @@ szét, mint bármelyik ki nem töltött mezőé.
   komponens; a Regeneráció oldal 85 alatt kiírja a végszöveg alatt (sapkás
   napon nem — ott a sapka indoklása mondja meg az okot).
 
+**Visszamérés.** Az `npm run recovery:backtest [-- fájl.db]` a naplót napról napra
+visszajátssza (`server/recovery-backtest.js`): az akkor ismert adatokból számolt
+készenlétet az aznapi, RPE-vel korrigált teljesítményhez méri, és kiírja, melyik
+jóslat mennyire jár együtt vele. Csak olvassa az adatbázist. Legalább 60 mérés és
+30 edzésnap kell hozzá, RPE-vel naplózott szettekkel; addig „kevés adat". A
+bemutató-adatbázis generált, abból a motorra nem lehet következtetni.
+
 **Adatigény.** Ami nem számolható, az nem jelenik meg kitalált számként. A
 személyre szabott (saját előzményhez mért) referenciához 14 nap edzés-előzmény és
 7 check-in kell; addig testsúlyra skálázott általános referenciával fut, és a

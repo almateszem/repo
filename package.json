@@ -17,6 +17,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "recovery:backtest": "node --disable-warning=ExperimentalWarning scripts/recovery-backtest.js",
     "graph": "graphify update .",
     "exdb:build": "node scripts/build-exdb.js",
     "exdb:media": "node scripts/fetch-exdb-media.js"
