@@ -20,8 +20,9 @@ import {
 } from './history.js';
 import { setLastSummary, summarizeWorkout } from './summary-data.js';
 
-/** Volt-e olyan befejezés, amelyre nem jött válasz. A szerver ilyenkor már
-    elmenthette az edzést; a jel az újratöltést is túléli. */
+/** Az a befejezés, amelyre nem jött válasz ({ body, ts }: az edzés és az első
+    kísérlet ideje). A szerver ilyenkor már elmenthette az edzést; a jel az
+    újratöltést is túléli. Csak ugyanarra az edzésre érvényes. */
 const LOST_FINISH_KEY = 'workoutFinishLost';
 
 export function bindFinish({
@@ -93,6 +94,7 @@ export function bindFinish({
     }
 
     finishBtn.disabled = true;
+    let attempt = null; // az új edzés mentési kísérlete — javításnál nincs
     try {
       /* Előbb a futó piszkozat-mentés: ha a végleges mentés (ami a piszkozatot
          törli) után érne célba, a lezárt edzés piszkozatát írná vissza. */
@@ -108,14 +110,21 @@ export function bindFinish({
       // Az összegző értékeit még a kiürítés előtt rögzítjük
       const summary = summarizeWorkout();
       const fromProgram = editing.source === 'program';
+      const name = titleInput.value.trim();
+      const exercises = readCurrentWorkout();
+      const body = JSON.stringify([name, exercises, editing.planId]);
+      const lost = prefs.get(LOST_FINISH_KEY, null);
+      const isRetry = lost?.body === body;
+      attempt = isRetry ? lost : { body, ts: Date.now() };
       const saved = await api.saveWorkout(
-        titleInput.value.trim(),
-        readCurrentWorkout(),
+        name,
+        exercises,
         editing.planId,
         editing.programStep,
-        prefs.get(LOST_FINISH_KEY, false),
+        isRetry ? Math.max(0, Math.round((Date.now() - lost.ts) / 1000)) : undefined,
       );
-      prefs.set(LOST_FINISH_KEY, false);
+      attempt = null;
+      prefs.set(LOST_FINISH_KEY, null);
 
       // A függő automatikus mentés leállítása (különben visszaírná a most
       // törölt piszkozatot) és a napló kiürítése — programozott változás,
@@ -151,7 +160,8 @@ export function bindFinish({
       );
     } catch (err) {
       console.error(err);
-      if (err.code === 'network' || err.status >= 502) prefs.set(LOST_FINISH_KEY, true);
+      if (attempt && (err.code === 'network' || err.status >= 502))
+        prefs.set(LOST_FINISH_KEY, attempt);
       showToast(err.message || 'Nem sikerült menteni az edzést', 'error');
       // A napló marad — a fent leállított piszkozat-mentés újra induljon
       draft.schedule();

@@ -640,24 +640,32 @@ export function addWorkout(userId, name, date, exercises, planId = null) {
 }
 
 /** Ugyanennek a mentésnek a már bent lévő sora (megszakadt válasz utáni
-    ismétlés, dupla kattintás), vagy null. A `wholeDay` a kliens jelzése, hogy
-    egy válasz nélkül maradt mentést ismétel: ott az idő nem számít. */
+    ismétlés, dupla kattintás), vagy null. A `retryAge` a kliens jelzése, hogy
+    egy válasz nélkül maradt mentést ismétel: ennyi másodperce volt az első
+    kísérlet. Ott addig nyúlik vissza a keresés, éjfélen át is — egy korábbi,
+    szándékosan megismételt azonos edzés viszont nem számít. */
 export function findRepeatedWorkout(
   userId,
   name,
   date,
   exercises,
   planId,
-  { wholeDay = false } = {},
+  { retryAge = null } = {},
 ) {
   const wanted = workoutFingerprint(exercises);
   const recent = db
     .prepare(
       `SELECT id, exercises, plan_id FROM workouts
-       WHERE user_id = ? AND date = ? AND name = ?
-         AND (? OR created_at > datetime('now', ?))`,
+       WHERE user_id = ? AND (? OR date = ?) AND name = ?
+         AND created_at > datetime('now', ?)`,
     )
-    .all(userId, date, name, wholeDay ? 1 : 0, `-${DUPLICATE_WINDOW_SECONDS} seconds`);
+    .all(
+      userId,
+      retryAge === null ? 0 : 1,
+      date,
+      name,
+      `-${DUPLICATE_WINDOW_SECONDS + (retryAge ?? 0)} seconds`,
+    );
 
   for (const row of recent) {
     const stored = JSON.parse(row.exercises);

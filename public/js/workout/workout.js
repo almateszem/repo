@@ -466,6 +466,7 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
   const refreshOnReturn = createReturnRefresh({
     isSynced: draft.isSynced,
     readCurrent: buildDraftBody,
+    fetchDraft: api.getWorkoutDraft,
     fetchTemplate: api.getWorkoutTemplate,
     replace: (template) => {
       replaceFromServer(template ?? { name: '', exercises: [] });

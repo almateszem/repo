@@ -69,3 +69,18 @@ test('félkész válasznak számít a beírt szöveg és az aktív mező is', ()
   assert.equal(hasUnsentReply(list(['', 'félkész'])), true);
   assert.equal(hasUnsentReply(list([''], true)), true);
 });
+
+test('a késve megérkező küldés nem törli a másik beszélgetésbe írtat', async () => {
+  let answer;
+  globalThis.fetch = () => new Promise((resolve) => (answer = resolve));
+  linkId = 1;
+  chat.reset();
+  input.value = 'az elsőnek';
+  form.dispatch('submit');
+  linkId = 2;
+  chat.reset();
+  input.value = 'a másodiknak írom';
+  answer(Response.json({ id: 1, text: 'az elsőnek', mine: true }));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(input.value, 'a másodiknak írom');
+});

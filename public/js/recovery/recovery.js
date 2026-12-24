@@ -23,6 +23,13 @@ import { CI_MAP_MODES, CI_PAIN_BLOCK, ciMuscleLabel } from '../checkin/session.j
 import { refreshMeasurements, renderMeasurements, setMeasurements } from './measurements.js';
 import { mergeWeightEntry, refreshWeightLog, todayWeightEntry } from './weight.js';
 
+/** Egy szám-mező értéke: üresen null, értelmezhetetlen beírásnál („82..5") NaN
+    — a böngésző ilyenkor üres értéket ad, a mentés némán kihagyná. */
+const numberFieldValue = (input) => {
+  if (input.validity?.badInput) return NaN;
+  return input.value.trim() === '' ? null : Number(input.value);
+};
+
 /** A Regeneráció oldal: a napi check-in űrlap felépítése és mentése, majd a
     készenléti riport kirajzolása. A számítás teljes egészében a szerveren
     (server/recovery.js) fut — a kliens csak beküld és megjelenít. */
@@ -169,17 +176,16 @@ async function setupRecovery() {
       mennek: a motor a „nem adta meg" esetet nem nullaként, hanem
       súly-újraosztással kezeli. */
   const readForm = () => {
-    const numberOrNull = (input) => (input.value.trim() === '' ? null : Number(input.value));
     const body = {
-      sleepHours: numberOrNull(sleepInput),
-      weightKg: numberOrNull(weightInput),
+      sleepHours: numberFieldValue(sleepInput),
+      weightKg: numberFieldValue(weightInput),
       soreness: { ...sorenessValues },
       pain: { ...painValues },
     };
     /* A folyadék csak akkor megy, ha a felhasználó átírta a betöltött értéket:
        a szerver a beküldött értékkel a nap víznaplóját cseréli le, a
        változatlanul visszaküldött összeg a kortyok bontását vinné el. */
-    if (hydrationInput.value !== loadedHydration) body.hydration = numberOrNull(hydrationInput);
+    if (hydrationInput.value !== loadedHydration) body.hydration = numberFieldValue(hydrationInput);
     DAILY_SCALES.forEach(([name]) => {
       body[name] = readScale(scaleFor(name));
     });
@@ -221,6 +227,12 @@ async function setupRecovery() {
     ) {
       showToast('Adj meg érvényes testsúlyt (30–300 kg)', 'error');
       weightInput.focus();
+      return;
+    }
+
+    if (Number.isNaN(body.hydration)) {
+      showToast('Adj meg érvényes folyadékmennyiséget', 'error');
+      hydrationInput.focus();
       return;
     }
 
@@ -296,4 +308,4 @@ async function setupRecovery() {
   await hooks.refreshRecovery();
 }
 
-export { setupRecovery };
+export { numberFieldValue, setupRecovery };

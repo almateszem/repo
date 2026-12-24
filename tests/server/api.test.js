@@ -3293,15 +3293,14 @@ test('a szett-értékek mentése a kanonikus számalakot tárolja (".5" → "0.5
    12. Megszűnt végpontok — a felület sosem hívta őket
    ====================================================================== */
 
-test('az öt, felület nélküli végpont megszűnt: bejelentkezve 404', async () => {
+test('a négy, felület nélküli végpont megszűnt: bejelentkezve 404', async () => {
   /* Az adatuk a megmaradó végpontokon át érhető el: a megjegyzések a
      /api/comments/by-target-en és az edzői részletnézeten, a cél a
-     /api/nutrition-ön, a piszkozat az exporton, a testsúly a check-inen. */
+     /api/nutrition-ön, a testsúly a check-inen. */
   for (const [method, urlPath] of [
     ['GET', '/api/comments?target=1:0'],
     ['GET', '/api/athletes/1/comments?target=1:0'],
     ['GET', '/api/nutrition/goal'],
-    ['GET', '/api/workout-draft'],
     ['POST', '/api/weight-log'],
   ]) {
     const body = method === 'GET' ? undefined : { kg: 80 };

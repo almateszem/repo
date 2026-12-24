@@ -334,11 +334,38 @@ test('elveszett válasz: percekkel később ismételve sem lesz két edzés', as
   } finally {
     db.close();
   }
-  const retry = await api('POST', '/api/workouts', { ...body, retry: true });
+  const retry = await api('POST', '/api/workouts', { ...body, retryAge: 600 });
   assert.equal(retry.json.id, first.json.id);
   assert.equal(await logged(api), 1);
 
-  // Jelzés nélkül a szándékosan megismételt edzés továbbra is új edzés
-  await api('POST', '/api/workouts', body);
+  // Az első kísérletnél RÉGEBBI azonos edzés nem ez a mentés: újként kerül be
+  await api('POST', '/api/workouts', { ...body, retryAge: 5 });
   assert.equal(await logged(api), 2);
+
+  // Jelzés nélkül a szándékosan megismételt edzés továbbra is új edzés
+  // (a két percen belüli ismétlés-védelem miatt más néven)
+  await api('POST', '/api/workouts', { ...body, name: 'Szabad 2' });
+  assert.equal(await logged(api), 3);
+});
+
+test('éjfél előtt elveszett válasz: éjfél után ismételve sem lesz két edzés', async () => {
+  const api = await user();
+  const body = {
+    name: 'Késői',
+    exercises: [{ name: 'Guggolás', sets: [{ reps: 5, weight: 80, done: true }] }],
+  };
+  const first = await api('POST', '/api/workouts', body);
+  const again = await api('POST', '/api/workouts', { ...body, retryAge: 60 }, tomorrow());
+  assert.equal(again.json.id, first.json.id);
+  assert.equal(await logged(api), 1);
+});
+
+test('a tárolt piszkozat napváltás után is lekérhető', async () => {
+  const api = await user();
+  assert.equal((await api('GET', '/api/workout-draft')).json, null);
+  const exercises = [{ name: 'Guggolás', sets: [{ reps: 5, weight: 77, done: true }] }];
+  await api('PUT', '/api/workout-draft', { name: 'Esti', exercises });
+  const { json } = await api('GET', '/api/workout-draft', undefined, tomorrow());
+  assert.equal(json.name, 'Esti');
+  assert.equal(json.exercises[0].sets[0].weight, '77');
 });

@@ -368,10 +368,10 @@ const api = {
     putJson(`/api/workouts/${workoutId}/feedback`, feedback),
   // A `programStep` a programnap helyzete a sablonból: a szerver ebből veszi
   // észre, ha a napot egy másik lapon már lezárták (409).
-  // A `retry` egy elveszett válaszú mentés ismétlése: a szerver ilyenkor az
-  // egész napban keresi a már bent lévő edzést.
-  saveWorkout: (name, exercises, planId, programStep, retry) =>
-    postJson('/api/workouts', { name, exercises, planId, programStep, retry }),
+  // A `retryAge` egy elveszett válaszú mentés ismétlése: ennyi másodperce volt
+  // az első kísérlet — a szerver onnantól keresi a már bent lévő edzést.
+  saveWorkout: (name, exercises, planId, programStep, retryAge) =>
+    postJson('/api/workouts', { name, exercises, planId, programStep, retryAge }),
   // Mentett edzés javítása. A dátumot NEM küldjük: az edzés a saját napján
   // marad — a javítás nem helyezi át a naplóban.
   updateWorkout: (id, name, exercises) => putJson(`/api/workouts/${id}`, { name, exercises }),
@@ -410,6 +410,7 @@ const api = {
     ),
   // Az Edzés oldal induló tartalma: aznapi piszkozat / napra ütemezett terv / null
   getWorkoutTemplate: () => getJson('/api/workout-template'),
+  getWorkoutDraft: () => getJson('/api/workout-draft'),
   // Teljes adat-pillanatkép a beállítások exportjához
   exportAll: () => getJson('/api/export'),
   // Recovery Engine — egyik sem cache-elt: naponta (és minden check-in,

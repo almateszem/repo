@@ -167,8 +167,9 @@ function createChatController({ feed, form, input, getLinkId, isVisible = () => 
       async () => {
         try {
           const message = await api.sendMessage(linkId, text);
-          form.reset();
+          // Közben másik beszélgetés nyílt: a mezőben már az annak írt szöveg áll
           if (getLinkId() !== linkId) return;
+          form.reset();
           $('.co-msg-empty', feed)?.remove();
           feed.appendChild(messageNote(message));
           /* Az ujjlenyomatot is vezetjük: enélkül a következő halk frissítés

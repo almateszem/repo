@@ -81,7 +81,7 @@ test('sikeres befejezés után a frissítés hibája nem mentési hiba', async (
   assert.ok(texts().includes('Edzés befejezve és naplózva'), texts().join(' | '));
   assert.ok(!texts().some((text) => /Nincs kapcsolat/.test(text)), texts().join(' | '));
   assert.equal(rescheduled, 0, 'a lezárt edzés nem indít új piszkozat-mentést');
-  assert.equal(prefs.get('workoutFinishLost', false), false);
+  assert.equal(prefs.get('workoutFinishLost', null), null);
 });
 
 const clickHistory = async (action) => {

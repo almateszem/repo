@@ -2,8 +2,8 @@
 
 - **Kezdve:** 2026-12-24, az `Engine-javitás` ágon (`5a12ac4` + a mentetlen módosítások)
 - **Terv:** `docs/superpowers/plans/2026-12-24-hibakereses.md`
-- **Állás:** kész (2026-12-24). 22 hiba javítva (4 súlyos, 11 közepes, 7 kicsi), 2 döntésre vár.
-- **Záró ellenőrzés:** 1146 teszt zöld, lint tiszta, `npm audit` 0 találat, a felhasználói utak friss másolaton végigjárva; a `demo.db` és a `podium.db` változatlan.
+- **Állás:** kész (2026-12-24). 27 hiba javítva (6 súlyos, 12 közepes, 9 kicsi), 2 döntésre vár, 5 kisebb gyanú elhalasztva.
+- **Záró ellenőrzés:** 1161 teszt zöld, lint tiszta, `npm audit` 0 találat, a felhasználói utak friss másolaton végigjárva; a `demo.db` és a `podium.db` változatlan.
 
 **Jelölések:** `[ ]` nyitott · `[x]` kész. **SÚLYOS** – rossz adat, adatvesztés, idegen adat · **KÖZEPES** – zavaró, de megkerülhető · **KICSI** – szépséghiba. Csak reprodukált hiba kap `H` azonosítót.
 
@@ -42,6 +42,20 @@
 - **Lépések:** befejezés, közben megszakad a net (a szerver már mentett), pár perc múlva újra befejezés. **Kapott:** két azonos edzés.
 - **Ok:** az ismétlésvédelem csak két percig nézett vissza.
 - **Javítás:** a válasz nélkül maradt befejezést a kliens megjegyzi (újratöltés után is), és a szerver ilyenkor az egész napban keres. A szándékosan megismételt edzés továbbra is új edzés.
+
+### - [x] H25 — Éjfél után a laphoz visszatérve eltűnt a megkezdett edzés
+
+`public/js/workout/return-refresh.js`, `server/routes/training.js` (`GET /api/workout-draft`)
+
+- A H3 javításának mellékhatása, a független átnézés találta. **Lépések:** heti terv, 23:55-kor pipák, a telefon lezárása, visszatérés 00:05-kor. **Kapott:** a mai terv, pipák nélkül.
+- **Javítás:** a lap a szerveren tárolt piszkozathoz méri magát, nem a mai sablonhoz. **Teszt:** `return-refresh.test.js`.
+
+### - [x] H26 — Az elveszett befejezés jele elnyelhetett egy valódi második edzést
+
+`public/js/workout/finish.js`, `server/db/training.js` (`findRepeatedWorkout`)
+
+- A H4 javításának mellékhatása. Egy azonos délelőtti edzés mellett az estit mentettnek mutatta, pedig nem került be; éjfélen át viszont nem ismerte fel az ismétlést.
+- **Javítás:** a jel csak ugyanarra az edzésre érvényes, és az első kísérlet idejétől keres. **Teszt:** `finish-retry.test.js`, `training-flow-safety.test.js`.
 
 ## Közepes
 
@@ -111,6 +125,18 @@
 
 - **Lépések:** edzés befejezése (vagy törlése, erőfelmérés mentése), és a mentés UTÁNI frissítés már nem ér el a szerverhez. **Kapott:** „nem sikerült”, összegző nélkül, pedig az edzés már a naplóban volt. **Javítás:** a mentés sikere külön dől el. **Teszt:** `after-save-errors.test.js`, `assessment-saved.test.js`.
 
+### - [x] H27 — Visszatéréskor eltűnt a beírt edzésnév vagy a kiürített napló
+
+`public/js/workout/return-refresh.js`
+
+- A H25 javítása ezt is rendezi. **Teszt:** `return-refresh.test.js`.
+
+### - [x] H28 — A késve elküldött üzenet törölte a másik beszélgetésbe írt szöveget
+
+`public/js/coach/chat.js`
+
+- **Teszt:** `unsent-text.test.js`.
+
 ## Kicsi
 
 ### - [x] H9 — A kiírt „@név” alakkal nem lehet meghívni
@@ -161,6 +187,12 @@
 
 - Az éjfél utáni első pipa újraindította az órát. Most csak a 8 óránál régebbi, elfelejtett kezdés indul újra. **Teszt:** `after-save-errors.test.js`.
 
+### - [x] H29 — Az értelmezhetetlen testsúly („82..5”) némán kimaradt a check-inből
+
+`public/js/recovery/recovery.js`
+
+- Most hibaüzenet jön. **Teszt:** `number-field.test.js`.
+
 ## Döntésre vár
 
 ### - [ ] H5 — A tegnap megkezdett, be nem fejezett heti edzést ma felülírja a mai terv (SÚLYOS)
@@ -180,7 +212,13 @@
 
 ## Gyanúk
 
-Nincs nyitott gyanú: mindegyik ki lett próbálva. A készenléti motor határértékei (fájdalom 0/6/7/10, alvás 2–6 óra, hiányzó check-in, csak egy kitöltött válasz) rendben vannak.
+A készenléti motor határértékei rendben vannak. A végső átnézés öt kisebb sejtése NINCS kipróbálva, elhalasztva, mert ritka helyzet kell hozzájuk:
+
+- Ha a befejezés percekig függőben van, és közben elhagyod, majd újra megnyitod a lapot, egy régebbi piszkozat jöhet vissza (`autosave.js`).
+- Egy net nélkül maradt lap visszahozhat egy máshol már befejezett heti vagy szabad edzést piszkozatként.
+- A program aktiváló ablaka lassú netnél már egy másik oldal fölött nyílhat meg (`program-run.js`).
+- Ha a másik eszközön csak a szett típusa, a szuperszett vagy az intenzitás változott, a visszatérő lap nem veszi észre (`return-refresh.js`).
+- A máshol befejezett edzés után 8 órán belül kezdett második edzés hossza túl nagy lehet (`summary-data.js`).
 
 ## Nem volt vizsgálható
 

@@ -86,6 +86,9 @@ import {
 } from '../validation/workout-body.js';
 import { WORKOUT_NAME_MAX } from '../limits.js';
 
+/** Egy elveszett válaszú edzésmentés ismétlése legfeljebb ennyi időre néz vissza. */
+const RETRY_AGE_MAX_S = 2 * 24 * 60 * 60;
+
 /** A törzsben érkező, NEM KÖTELEZŐ sor-azonosító (terv- vagy edzés-id) —
     hiányzó/érvénytelen értékre null. A piszkozatnál mindkettő így viselkedik:
     terv nélkül szabad edzés, edzés-azonosító nélkül új edzés. */
@@ -809,6 +812,8 @@ export function register(app, { catalogSearch }) {
     if (workout.error) return res.status(400).json({ error: workout.error });
     const userId = req.user.id;
     const step = parseProgramStep(req.body?.programStep);
+    const age = req.body?.retryAge;
+    const retryAge = Number.isInteger(age) && age >= 0 ? Math.min(age, RETRY_AGE_MAX_S) : null;
     /* Egy lépés az egész: a napló, a program léptetése és a szabályok együtt
        sikerülnek — félbeszakadva a program ugyanazt a napot adná újra. */
     const { blocked, saved } = immediateTransaction(() => {
@@ -816,7 +821,7 @@ export function register(app, { catalogSearch }) {
       /* A már bent lévő mentés ismétlése (elveszett válasz) akkor is siker, ha
          a program azóta továbblépett. */
       const args = [userId, workout.name, req.today, workout.exercises, planId];
-      const repeated = findRepeatedWorkout(...args, { wholeDay: req.body?.retry === true });
+      const repeated = findRepeatedWorkout(...args, { retryAge });
       if (!repeated) {
         /* Nyitott program-javaslat mellett a programnap nem menthető (a felület
            a piszkozatot megtartja, és a javaslat-kártyát mutatja) — ld. ott. */
@@ -963,6 +968,10 @@ export function register(app, { catalogSearch }) {
     }
     res.status(204).end();
   });
+
+  /** A tárolt piszkozat, a naptól függetlenül (vagy null). A visszatérő lap
+      ehhez méri magát: változott-e a napló máshol (return-refresh.js). */
+  app.get('/api/workout-draft', (req, res) => res.json(getWorkoutDraft(req.user.id)));
 
   /** Piszkozat automatikus mentése minden változtatáskor. Törzs: { name, exercises }.
       A végleges mentéssel szemben a név itt üres is lehet (még nem kötelező),

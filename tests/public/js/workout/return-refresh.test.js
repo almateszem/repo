@@ -10,12 +10,18 @@ const day = (done, weight = '60') => ({
   exercises: [{ name: 'Fekvenyomás', sets: [{ reps: '8', weight, done }] }],
 });
 
-function setup({ local, server, synced = true }) {
+function setup({
+  local,
+  server,
+  stored = server?.source === 'draft' ? server : null,
+  synced = true,
+}) {
   const replaced = [];
   const state = { local, synced };
   const refresh = createReturnRefresh({
     isSynced: () => state.synced,
     readCurrent: () => state.local,
+    fetchDraft: async () => stored,
     fetchTemplate: async () => {
       state.whileFetching?.();
       return server;
@@ -63,4 +69,37 @@ test('el nem mentett munkát nem cserél le — a lekérés közben kezdettet se
   midway.state.whileFetching = () => (midway.state.synced = false);
   await midway.refresh();
   assert.equal(midway.replaced.length, 0);
+});
+
+test('éjfél után a megkezdett, elmentett edzés marad — a mai terv nem váltja le', async () => {
+  const { refresh, replaced } = setup({
+    local: day(true, '77'),
+    stored: { ...day(true, '77'), date: 'tegnap' },
+    server: { source: 'plan', done: false, ...day(false) },
+  });
+  await refresh();
+  assert.equal(replaced.length, 0);
+});
+
+test('éjfél után a máshol továbbvitt edzés jön át, nem a mai terv', async () => {
+  const stored = { ...day(true, '80'), date: 'tegnap' };
+  const { refresh, replaced } = setup({
+    local: day(true, '77'),
+    stored,
+    server: { source: 'plan', done: false, ...day(false) },
+  });
+  await refresh();
+  assert.deepEqual(replaced, [{ source: 'draft', ...stored }]);
+});
+
+test('a beírt név és a szándékosan kiürített napló nem tűnik el', async () => {
+  for (const name of ['Futás', '']) {
+    const { refresh, replaced } = setup({
+      local: { name, exercises: [] },
+      stored: { name, exercises: [], planId: null, workoutId: null },
+      server: { source: 'plan', done: name !== '', ...day(false) },
+    });
+    await refresh();
+    assert.equal(replaced.length, 0, name);
+  }
 });
