@@ -23,6 +23,7 @@ import {
   ciPickPositive,
   ciStepOrder,
   clearSession,
+  isGhostTap,
   resetSession,
 } from './session.js';
 import { mergeWeightEntry, refreshWeightLog, todayWeightEntry } from '../recovery/weight.js';
@@ -66,8 +67,12 @@ async function setupCheckinWizard() {
     advanceTimer = setTimeout(goNext, delay);
   }
 
+  /** Mikor váltott lépést a varázsló — a dupla koppintás szűréséhez. */
+  let stepShownAt = -Infinity;
+
   function setStep(name) {
     cancelAdvance();
+    if (name !== ci.step) stepShownAt = performance.now();
     ci.step = name;
     renderStep();
   }
@@ -280,6 +285,18 @@ async function setupCheckinWizard() {
     await load({ fresh });
     renderStep();
   };
+
+  /* A dupla koppintás második fele már a KÖVETKEZŐ lépés gombjára esne: az
+     izomláz „nincs"-e így a fájdalomra is „nincs"-et mentett. */
+  body.addEventListener(
+    'click',
+    (event) => {
+      if (!isGhostTap(event, stepShownAt)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true },
+  );
 
   page.addEventListener('click', (event) => {
     // A ± léptetők (alvás, testsúly) a megosztott primitívre épülnek: a

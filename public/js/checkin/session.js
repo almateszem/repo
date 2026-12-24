@@ -209,6 +209,14 @@ function ciStepOrder() {
 /** A folyamatsávban számolt lépések (az intro és az összegzés nem kérdés). */
 const ciCountedSteps = () => ciStepOrder().filter((s) => s !== 'intro' && s !== 'summary');
 
+/** Ennyi ideig egy új lépés még nem fogad koppintást. */
+const CI_GHOST_TAP_MS = 350;
+
+/** Egy dupla koppintás második fele-e: közvetlenül a lépésváltás után érkezett.
+    A billentyűs aktiválás (detail === 0) nem az. */
+const isGhostTap = (event, stepShownAt, now = performance.now()) =>
+  event.detail !== 0 && now - stepShownAt < CI_GHOST_TAP_MS;
+
 export {
   ci,
   CI_ADVANCE_MS,
@@ -232,5 +240,6 @@ export {
   ciPickPositive,
   ciStepOrder,
   clearSession,
+  isGhostTap,
   resetSession,
 };
