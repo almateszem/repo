@@ -10,6 +10,7 @@
  */
 import { api } from '../shared/api.js';
 import { $ } from '../shared/dom.js';
+import { hooks } from '../shared/page-hooks.js';
 import { showToast } from '../shared/toast.js';
 import { navigate } from '../app/router.js';
 import { renderPlans } from '../plans/plans.js';
@@ -609,6 +610,8 @@ export function setupProgramBuilder(confirmAction) {
         : await api.createProgram(name, S.program);
       S.id = plan.id;
       showToast(`„${name}” mentve`);
+      // Az aktív program mai napja is átíródhatott — az Edzés oldal is kövesse
+      hooks.activePlanChanged?.().catch(console.error);
       await renderPlans().catch(() => {});
       navigate('plans');
     } catch (err) {

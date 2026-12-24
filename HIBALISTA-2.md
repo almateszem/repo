@@ -44,6 +44,12 @@
 
 ## Közepes
 
+### - [x] H6 — Az aktív program szerkesztése után az Edzés oldal a régi napot mutatja
+- **Hol:** Tervek → blokkos program szerkesztése → Mentés → Edzés
+- **Lépések:** aktív program, a mai napon 2 szett; a szerkesztőben 4-re írva és elmentve az Edzés oldal még mindig 2 szettet mutatott, amíg újra nem töltötték. A heti tervnél ez jól működött.
+- **Javítás:** a program mentése is szól az Edzés oldalnak; a megkezdett edzéshez nem nyúl (`program-builder.js`).
+- **Teszt:** `program-save-refresh.test.js`; élőben: mentés után azonnal 4 szett.
+
 ## Kicsi
 
 ## Döntésre vár
