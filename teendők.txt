@@ -34,4 +34,4 @@ Lehetőségek:
      A legszűkebb, de a befejezés utáni toast és az újratöltéskori dupla mentés
      kockázata megmarad.
 
-Döntés: —
+Döntés: 1. lehetőség — MEGOLDVA (2026-12-24, 5518ff1; HIBALISTA-2.md, H1)

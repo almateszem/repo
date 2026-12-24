@@ -2,7 +2,8 @@
 
 - **Kezdve:** 2026-12-24, az `Engine-javitás` ágon (`5a12ac4` + a mentetlen módosítások)
 - **Terv:** `docs/superpowers/plans/2026-12-24-hibakereses.md`
-- **Állás:** folyamatban
+- **Állás:** kész (2026-12-24). 22 hiba javítva (4 súlyos, 11 közepes, 7 kicsi), 2 döntésre vár.
+- **Záró ellenőrzés:** 1146 teszt zöld, lint tiszta, `npm audit` 0 találat, a felhasználói utak friss másolaton végigjárva; a `demo.db` és a `podium.db` változatlan.
 
 **Jelölések:** `[ ]` nyitott · `[x]` kész. **SÚLYOS** – rossz adat, adatvesztés, idegen adat · **KÖZEPES** – zavaró, de megkerülhető · **KICSI** – szépséghiba. Csak reprodukált hiba kap `H` azonosítót.
 
@@ -180,3 +181,9 @@
 ## Gyanúk
 
 Nincs nyitott gyanú: mindegyik ki lett próbálva. A készenléti motor határértékei (fájdalom 0/6/7/10, alvás 2–6 óra, hiányzó check-in, csak egy kitöltött válasz) rendben vannak.
+
+## Nem volt vizsgálható
+
+- Valódi telefon: kamerás vonalkód-olvasás, a képernyő-billentyűzet, Safari/iOS. (A vonalkód kézi beírása ki lett próbálva.)
+- Az Open Food Facts éles szolgáltatása: helyi utánzattal ment, hogy a próba ne küldjön semmit az internetre.
+- A készenlét jóslásának pontossága: a visszamérés lefut, de a mintaadat kevés hozzá (44 mérés, 60 kell).
