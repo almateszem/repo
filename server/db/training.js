@@ -640,16 +640,24 @@ export function addWorkout(userId, name, date, exercises, planId = null) {
 }
 
 /** Ugyanennek a mentésnek a már bent lévő sora (megszakadt válasz utáni
-    ismétlés, dupla kattintás), vagy null. */
-export function findRepeatedWorkout(userId, name, date, exercises, planId) {
+    ismétlés, dupla kattintás), vagy null. A `wholeDay` a kliens jelzése, hogy
+    egy válasz nélkül maradt mentést ismétel: ott az idő nem számít. */
+export function findRepeatedWorkout(
+  userId,
+  name,
+  date,
+  exercises,
+  planId,
+  { wholeDay = false } = {},
+) {
   const wanted = workoutFingerprint(exercises);
   const recent = db
     .prepare(
       `SELECT id, exercises, plan_id FROM workouts
        WHERE user_id = ? AND date = ? AND name = ?
-         AND created_at > datetime('now', ?)`,
+         AND (? OR created_at > datetime('now', ?))`,
     )
-    .all(userId, date, name, `-${DUPLICATE_WINDOW_SECONDS} seconds`);
+    .all(userId, date, name, wholeDay ? 1 : 0, `-${DUPLICATE_WINDOW_SECONDS} seconds`);
 
   for (const row of recent) {
     const stored = JSON.parse(row.exercises);

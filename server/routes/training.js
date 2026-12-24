@@ -816,13 +816,16 @@ export function register(app, { catalogSearch }) {
       /* A már bent lévő mentés ismétlése (elveszett válasz) akkor is siker, ha
          a program azóta továbblépett. */
       const args = [userId, workout.name, req.today, workout.exercises, planId];
-      if (!findRepeatedWorkout(...args)) {
+      const repeated = findRepeatedWorkout(...args, { wholeDay: req.body?.retry === true });
+      if (!repeated) {
         /* Nyitott program-javaslat mellett a programnap nem menthető (a felület
            a piszkozatot megtartja, és a javaslat-kártyát mutatja) — ld. ott. */
         const reason = programSaveBlock(userId, planId) ?? programStepBlock(userId, planId, step);
         if (reason) return { blocked: reason };
       }
-      const added = addWorkout(...args);
+      const added = repeated ?? addWorkout(...args);
+      // Az ismétlés piszkozata is a már lezárt edzésé
+      if (repeated) clearWorkoutDraft(userId);
       /* Blokkos program: az elvégzett programnap léptet (egyszer — a dupla
          mentés ugyanazt a sort adja vissza, az pedig már jelölve van), és a
          határon futó szabályok TM-javaslatot adhatnak. */

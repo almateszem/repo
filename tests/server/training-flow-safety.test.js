@@ -318,3 +318,27 @@ test('a ma befejezett heti nap nem jön vissza új edzésként', async () => {
   assert.equal((await template(api)).source, 'draft');
   assert.equal((await api('GET', '/api/dashboard')).json.todayDone, false);
 });
+
+test('elveszett válasz: percekkel később ismételve sem lesz két edzés', async () => {
+  const api = await user();
+  const body = {
+    name: 'Szabad',
+    exercises: [{ name: 'Guggolás', sets: [{ reps: 5, weight: 80, done: true }] }],
+  };
+  const first = await api('POST', '/api/workouts', body);
+  const db = new DatabaseSync(path.join(workDir, 'training-flow.db'));
+  try {
+    db.prepare("UPDATE workouts SET created_at = datetime('now', '-10 minutes') WHERE id = ?").run(
+      first.json.id,
+    );
+  } finally {
+    db.close();
+  }
+  const retry = await api('POST', '/api/workouts', { ...body, retry: true });
+  assert.equal(retry.json.id, first.json.id);
+  assert.equal(await logged(api), 1);
+
+  // Jelzés nélkül a szándékosan megismételt edzés továbbra is új edzés
+  await api('POST', '/api/workouts', body);
+  assert.equal(await logged(api), 2);
+});

@@ -368,8 +368,10 @@ const api = {
     putJson(`/api/workouts/${workoutId}/feedback`, feedback),
   // A `programStep` a programnap helyzete a sablonból: a szerver ebből veszi
   // észre, ha a napot egy másik lapon már lezárták (409).
-  saveWorkout: (name, exercises, planId, programStep) =>
-    postJson('/api/workouts', { name, exercises, planId, programStep }),
+  // A `retry` egy elveszett válaszú mentés ismétlése: a szerver ilyenkor az
+  // egész napban keresi a már bent lévő edzést.
+  saveWorkout: (name, exercises, planId, programStep, retry) =>
+    postJson('/api/workouts', { name, exercises, planId, programStep, retry }),
   // Mentett edzés javítása. A dátumot NEM küldjük: az edzés a saját napján
   // marad — a javítás nem helyezi át a naplóban.
   updateWorkout: (id, name, exercises) => putJson(`/api/workouts/${id}`, { name, exercises }),

@@ -9,10 +9,15 @@
 import { api } from '../shared/api.js';
 import { $ } from '../shared/dom.js';
 import { hooks } from '../shared/page-hooks.js';
+import { prefs } from '../shared/prefs.js';
 import { showToast } from '../shared/toast.js';
 import { navigate } from '../app/router.js';
 import { historyEntryEl, syncHistoryEmpty, workoutHistoryEntry } from './history.js';
 import { setLastSummary, summarizeWorkout } from './summary-data.js';
+
+/** Volt-e olyan befejezés, amelyre nem jött válasz. A szerver ilyenkor már
+    elmenthette az edzést; a jel az újratöltést is túléli. */
+const LOST_FINISH_KEY = 'workoutFinishLost';
 
 export function bindFinish({
   list,
@@ -103,7 +108,9 @@ export function bindFinish({
         readCurrentWorkout(),
         editing.planId,
         editing.programStep,
+        prefs.get(LOST_FINISH_KEY, false),
       );
+      prefs.set(LOST_FINISH_KEY, false);
 
       // A függő automatikus mentés leállítása (különben visszaírná a most
       // törölt piszkozatot) és a napló kiürítése — programozott változás,
@@ -140,6 +147,7 @@ export function bindFinish({
       });
     } catch (err) {
       console.error(err);
+      if (err.code === 'network' || err.status >= 502) prefs.set(LOST_FINISH_KEY, true);
       showToast(err.message || 'Nem sikerült menteni az edzést', 'error');
       // A napló marad — a fent leállított piszkozat-mentés újra induljon
       draft.schedule();

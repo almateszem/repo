@@ -17,13 +17,43 @@
 - **Ok:** a sablon terv-ága nem nézte, van-e már mai edzés a tervből.
 - **Javítás:** a sablon `done: true`-t ad; a napló üres marad, az Áttekintő ugyanebből olvassa a „kész” jelzést, és kész napra nincs súlyjavaslat.
 
+### - [x] H2 — A „82,5” kilóból 825 lesz nem magyar nyelvű böngészőben
+
+`public/js/shared/decimal-comma.js` (új), minden szám-mezőre
+
+- **Lépések:** angol nyelvű Chrome, súly mezőbe „82,5”. **Várt:** 82,5. **Kapott:** 825, mentve, rekordként is.
+- **Ok:** a `type="number"` mező ott eldobja a vesszőt, a számjegyeket megtartja.
+- **Javítás:** a vessző helyére pont kerül. Magyar és angol Chrome-ban is ellenőrizve.
+
+### - [x] H3 — A háttérben hagyott lap felülírja a másik eszközön kipipált szetteket
+
+`public/js/workout/return-refresh.js` (új), `public/js/workout/autosave.js`
+
+- **Lépések:** két lap ugyanazzal a fiókkal; az A lapon két pipa, majd a B lapon egy súly átírása. **Kapott:** a két pipa elveszett; a máshol már befejezett edzést pedig a B lap másodszor is naplózta.
+- **Ok:** a visszatérő lap a régi állapotából dolgozott tovább.
+- **Javítás:** a lap visszatéréskor átveszi a frissebb naplót, de el nem mentett munkát sosem cserél le. A net nélkül elrejtett lap változása visszatéréskor magától mentődik.
+- **Korlát:** két egyszerre látható ablak között továbbra is az utolsó mentés nyer.
+
+### - [x] H4 — Elveszett válasz után, két percen túl megismételve kétszer kerül be az edzés
+
+`public/js/workout/finish.js`, `server/db/training.js` (`findRepeatedWorkout`)
+
+- **Lépések:** befejezés, közben megszakad a net (a szerver már mentett), pár perc múlva újra befejezés. **Kapott:** két azonos edzés.
+- **Ok:** az ismétlésvédelem csak két percig nézett vissza.
+- **Javítás:** a válasz nélkül maradt befejezést a kliens megjegyzi (újratöltés után is), és a szerver ilyenkor az egész napban keres. A szándékosan megismételt edzés továbbra is új edzés.
+
 ## Közepes
 
 ## Kicsi
 
 ## Döntésre vár
 
-## Gyanúk (még nincs kipróbálva)
+### - [ ] H5 — A tegnap megkezdett, be nem fejezett heti edzést ma felülírja a mai terv (SÚLYOS)
 
-- **GY2** — Ha a befejezés válasza elvész, és a felhasználó csak két perc után próbálja újra, a heti vagy szabad edzés kétszer kerül a naplóba (`server/db/training.js`, `DUPLICATE_WINDOW_SECONDS`).
-- **GY3** — Egy régóta nyitva hagyott lap szerkesztése szó nélkül felülírja a másik eszközön frissebb piszkozatot (`saveWorkoutDraft`: nincs változat-ellenőrzés).
+`server/services/session-plan.js` (`workoutTemplate`)
+
+- **Lépések:** heti terv, kipipált szettek, a befejezés elmarad; másnap megnyitva a mai nap töltődik be. A tegnapi pipák nem látszanak, és az első mai mentés véglegesen felülírja őket. A blokkos program napja ugyanilyenkor megmarad.
+- **Miért döntés:** a mostani viselkedés le van írva a kódban („éjfél után a mai terv automatikusan betöltődik”).
+- **Javaslat:** ha tegnapról van kipipált szett, az Edzés oldal azt mutassa, a programnapéval azonos módon; a mai terv a befejezés után jöjjön.
+
+## Gyanúk (még nincs kipróbálva)

@@ -27,6 +27,7 @@ import { handleStepClick } from '../shared/stepper.js';
 import { WORKOUT_START_KEY, markWorkoutStarted, setLastSummary } from './summary-data.js';
 import { createDraftAutosave } from './autosave.js';
 import { createPrIndicators } from './pr-indicator.js';
+import { createReturnRefresh } from './return-refresh.js';
 import { createContentLoader, createPlanUndo } from './loading.js';
 import { bindFinish } from './finish.js';
 
@@ -459,6 +460,22 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
     }
     replaceFromServer(template);
   };
+
+  /* Visszatérés a lapra: a máshol (másik lapon, telefonon) közben változott
+     napló kerül ide, a régi állapot helyett (return-refresh.js). */
+  const refreshOnReturn = createReturnRefresh({
+    isSynced: draft.isSynced,
+    readCurrent: buildDraftBody,
+    fetchTemplate: api.getWorkoutTemplate,
+    replace: (template) => {
+      replaceFromServer(template ?? { name: '', exercises: [] });
+      loader.resolveEditedDate().then(syncEditingState).catch(console.error);
+      showToast('A napló frissült — egy másik lapon vagy eszközön változott');
+    },
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshOnReturn().catch(console.error);
+  });
 
   return { loadPlan, replaceFromServer };
 }

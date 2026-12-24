@@ -56,6 +56,10 @@ export function createDraftAutosave({ buildBody }) {
     állapot közben visszaállt (beírsz egy értéket, majd visszaírod az
     eredetit; vagy a szett-típus oda-vissza váltása). */
   let lastSentBody = null;
+  /** A napló azonos-e azzal, amit a szerver visszaigazolt. A `changes` a mentés
+    KÖZBEN érkező változtatást szűri ki: arra a futó mentés sikere nem igaz. */
+  let synced = true;
+  let changes = 0;
   /** Fut-e épp mentés. Egyszerre csak egy: a párhuzamos kérések feldolgozási
     sorrendje nem garantált, és egy későn beérkező válasz elavult állapotot
     rögzítene a lastSentBody-ba — utána a valódi változás maradna ki. */
@@ -81,7 +85,9 @@ export function createDraftAutosave({ buildBody }) {
 
     const body = buildBody();
     const serialized = JSON.stringify(body);
+    const sentChanges = changes;
     if (serialized === lastSentBody) {
+      synced = true;
       // Nincs mit menteni. Ha épp hibaállapot látszik, az ilyenkor félrevezető:
       // a szerveren pontosan ez az állapot van, csak azóta jutottunk vissza ide.
       if (statusEl.dataset.state === 'error') setStatus('saved', `Mentve · ${clockNow()}`);
@@ -110,6 +116,7 @@ export function createDraftAutosave({ buildBody }) {
       await request;
       if (mine !== generation) return; // közben leállították (az edzés lezárult)
       lastSentBody = serialized;
+      if (sentChanges === changes) synced = true;
       retryStep = 0;
       setStatus('saved', `Mentve · ${clockNow()}`);
     } catch (err) {
@@ -143,6 +150,8 @@ export function createDraftAutosave({ buildBody }) {
   };
 
   const autosave = () => {
+    synced = false;
+    changes += 1;
     // Új változtatás → a hibás kör újraindul az elejéről
     clearTimeout(retryTimer);
     retryTimer = null;
@@ -174,10 +183,18 @@ export function createDraftAutosave({ buildBody }) {
     // emlék is érvénytelen: a következő edzés első mentése akkor is menjen ki,
     // ha véletlenül pont ugyanaz a szerkezet.
     lastSentBody = null;
+    synced = true;
     setStatus('idle', IDLE_TEXT);
     return flight ?? Promise.resolve();
   };
   document.addEventListener('visibilitychange', () => {
+    /* Visszatérés: ha a lapelrejtéskori mentés nem ért célba (nem volt net),
+       és nincs függő időzítő sem, a változás a következő érintésig nem
+       mentődne. */
+    if (document.visibilityState === 'visible') {
+      if (!synced && !inFlight && autosaveTimer === null && retryTimer === null) autosave();
+      return;
+    }
     // Függő mentés VAGY függő újrapróbálkozás esetén is küldünk: a
     // lapelrejtés (bezárás, tab-váltás) az utolsó esély.
     if (document.visibilityState !== 'hidden' || (autosaveTimer === null && retryTimer === null))
@@ -189,18 +206,25 @@ export function createDraftAutosave({ buildBody }) {
     pendingSince = null;
     const serialized = JSON.stringify(buildBody());
     // Ugyanaz, mint ami már kint van → nincs kérés. A lastSentBody-t viszont
-    // NEM írjuk át a küldéskor: a keepalive-kérés eredményét nem látjuk, és
-    // egy sikeresnek hitt, valójában elveszett mentés rosszabb, mint egy
-    // fölösleges ismétlés a visszatérés utáni első változtatáskor.
+    // csak a válaszkor írjuk át: egy sikeresnek hitt, valójában elveszett
+    // mentés rosszabb, mint egy fölösleges ismétlés.
     if (serialized === lastSentBody) return;
+    const sentChanges = changes;
+    const mine = generation;
     fetch('/api/workout-draft', {
       method: 'PUT',
       keepalive: true,
       // A közös fejlécek: az X-Client-Date nélkül a szerver a saját napjával mentene.
       headers: requestHeaders({ 'Content-Type': 'application/json' }),
       body: serialized,
-    }).catch(() => {});
+    })
+      .then((res) => {
+        if (!res.ok || mine !== generation || sentChanges !== changes) return;
+        lastSentBody = serialized;
+        synced = true;
+      })
+      .catch(() => {});
   });
 
-  return { schedule: autosave, cancel: cancelAutosave };
+  return { schedule: autosave, cancel: cancelAutosave, isSynced: () => synced };
 }

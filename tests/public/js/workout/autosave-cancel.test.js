@@ -89,3 +89,29 @@ test('409: a máshol lezárt programnapot nem próbálja újra menteni', async (
   await flushMicrotasks();
   assert.equal(puts.length, 1);
 });
+
+test('isSynced: csak a szerver által visszaigazolt napló számít mentettnek', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  puts.length = 0;
+  edits += 1;
+  const autosave = createDraftAutosave({ buildBody });
+  assert.equal(autosave.isSynced(), true, 'a betöltött napló érintetlen');
+  autosave.schedule();
+  assert.equal(autosave.isSynced(), false);
+  t.mock.timers.tick(600);
+  puts[0].ok();
+  await flushMicrotasks();
+  assert.equal(autosave.isSynced(), true);
+
+  // Mentés közben újabb változtatás: a régi mentés sikere nem elég
+  edits += 1;
+  autosave.schedule();
+  t.mock.timers.tick(600);
+  edits += 1;
+  autosave.schedule();
+  puts[1].ok();
+  await flushMicrotasks();
+  assert.equal(autosave.isSynced(), false);
+  autosave.cancel();
+  assert.equal(autosave.isSynced(), true, 'a lezárt naplóban nincs mentetlen');
+});
