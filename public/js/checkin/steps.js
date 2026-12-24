@@ -22,7 +22,7 @@ import {
 } from './session.js';
 import { DAILY_SCALES, readinessTone } from '../shared/readiness.js';
 import { createBodyMap } from '../recovery/bodymap.js';
-import { animateNumber, formatNumber, formatWhole } from '../shared/format.js';
+import { animateNumber, formatLiters, formatNumber, formatWhole } from '../shared/format.js';
 
 /* ======================================================================
    Bevezető
@@ -292,7 +292,7 @@ function renderSummary(nav) {
   ];
   // A varázslóból kimaradó, de eltárolt mező.
   if (carried.hydration !== null)
-    rows.push(['Folyadék', `${formatNumber(carried.hydration)} liter`]);
+    rows.push(['Folyadék', `${formatLiters(carried.hydration)} liter`]);
 
   const list = $('[data-ci-summary]', step);
   list.replaceChildren(

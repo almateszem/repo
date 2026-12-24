@@ -64,6 +64,33 @@
 - **Lépések:** félig beírt válasz egy megjegyzésre, közben üzenet érkezik, és az Üzenetek fül megnyitása frissíti a panelt. **Kapott:** üres mező.
 - **Javítás:** amíg félkész válasz van a listában, a háttér-frissítés nem rajzolja újra. **Teszt:** `note-reply-kept.test.js`.
 
+### - [x] H11 — Az Edző oldalon megevett étkezés nem jelent meg a mai naplóban
+
+`public/js/nutrition/nutrition.js`
+
+- **Lépések:** Edződ → Étrend → „Megettem”, majd Táplálkozás. **Kapott:** 375 kcal az összegben, a napló listája üres (újratöltésig).
+- **Javítás:** az oldal megnyitása a listát is frissíti. **Teszt:** `nutrition-stale.test.js`.
+
+### - [x] H13 — A lassú vonalkód-válasz később feldobott egy ablakot
+
+`public/js/nutrition/custom-food.js`
+
+- **Lépések:** vonalkód, a válasz 6–10 mp-ig tart, közben másik oldal vagy kézi felvitel. **Kapott:** a saját étel ablaka ráugrott az új oldalra, illetve kiürítette a már beírt adatot.
+- **Javítás:** az elavult választ eldobjuk. **Teszt:** `barcode-late-answer.test.js`.
+
+### - [x] H15 — Érvényes számmal sem lehetett elmenteni néhány űrlapot
+
+`public/index.html`
+
+- **Lépések:** a check-in varázslóban 82,3 kg, utána Regeneráció → Részletes szerkesztés → Mentés. **Kapott:** a böngésző elutasítja (csak 82 vagy 82,5). Ugyanígy a 2222 kcal-os cél, pedig az „Átveszem napi célnak” gomb ilyet is beállíthat; az erőfelmérésnél pedig a 14 kg-os kézisúlyzó.
+- **Javítás:** a check-in űrlapot a kód és a szerver ellenőrzi, a célmezők minden egész számot, az erőfelmérés minden súlyt elfogad. **Teszt:** `number-step.test.js`.
+
+### - [x] H16 — A −/+ gomb elkerekítette a súlyt
+
+`public/js/shared/stepper.js`
+
+- 61,25 kg-ról a „+” 63,8-at írt 63,75 helyett. **Teszt:** `stepper.test.js`.
+
 ## Kicsi
 
 ### - [x] H9 — A kiírt „@név” alakkal nem lehet meghívni
@@ -77,6 +104,18 @@
 `public/js/coach/chat.js`
 
 - „Az üzenetek most nem tölthetők be” helyett: „Ez a kapcsolat már nem él, ezért a beszélgetés nem érhető el.” **Teszt:** `unsent-text.test.js`.
+
+### - [x] H12 — A törölt saját étel ott maradt a „Legutóbbiak” között
+
+`public/js/nutrition/nutrition.js`
+
+- Rákoppintva „Ismeretlen étel” hiba jött. Most törléskor és felvitelkor a sor is frissül. **Teszt:** `nutrition-stale.test.js`.
+
+### - [x] H14 — A vízmérő 0,25 litert „0,3”-nak írt
+
+`public/js/nutrition/water.js`, `public/js/checkin/steps.js`
+
+- **Javítás:** a víz két tizedesig pontos. **Teszt:** `format-liters.test.js`.
 
 ## Döntésre vár
 

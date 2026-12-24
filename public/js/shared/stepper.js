@@ -2,7 +2,6 @@
     Regeneráció) — egyetlen delegált kattintás-kezelő. */
 
 import { $ } from './dom.js';
-import { formatInputNumber } from './format.js';
 
 /** Léptetőgomb (−/+): a lépésközt az input `step` attribútuma adja
     (1 ismétlés, 2.5 kg = a legkisebb tárcsapár). Az érték a min/max közé
@@ -19,7 +18,8 @@ function handleStepClick(event) {
   const current = Number(input.value);
   const next = (Number.isFinite(current) ? current : 0) + Number(stepBtn.dataset.dir) * step;
 
-  input.value = formatInputNumber(Math.min(Math.max(next, min), max));
+  // Századig pontos: a 61,25 + 2,5 kg 63,75, nem 63,8
+  input.value = String(Math.round(Math.min(Math.max(next, min), max) * 100) / 100);
   input.dispatchEvent(new Event('input', { bubbles: true }));
   return true;
 }

@@ -11,6 +11,10 @@ const formatNumber = (value) => formatInputNumber(value).replace('.', ',');
     a Number() csak a pontot érti — vesszővel a mező üresen maradna. */
 const formatInputNumber = (value) => String(Math.round(value * 10) / 10);
 
+/** VÍZHEZ: a mérő 250 ml-esével lép, egy tizedesre kerekítve a 0,25 liter
+    „0,3"-nak látszana. */
+const formatLiters = (liters) => String(Math.round(liters * 100) / 100).replace('.', ',');
+
 /** EGÉSZ SZÁMOKHOZ: a formatNumber egy tizedesig kerekít, ami felpörgetés
     közben tört értékeket villantana fel. A tizedesvessző ráadásul szélesíti
     a szöveget, így a nagy számoknál (készenléti százalék) minden képkockán
@@ -72,6 +76,7 @@ export {
   dayKeyOf,
   formatDelta,
   formatInputNumber,
+  formatLiters,
   formatNumber,
   formatWhole,
   relativeTime,

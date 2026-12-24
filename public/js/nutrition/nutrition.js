@@ -367,6 +367,8 @@ async function setupNutrition(foodDetail) {
     const next = await api.getNutrition();
     applyTotals(next);
     renderGoal(next.goal);
+    // A lista is: az étkezést az Edző oldalról vagy másik eszközről is naplózhatták
+    await reloadLog();
     await reloadMeals();
   };
   // Éjfél után a tegnap megevett étkezések újra naplózhatók
@@ -479,7 +481,10 @@ async function setupNutrition(foodDetail) {
   /* Saját étel felvitele/törlése után: a lista a MOSTANI kereséssel indul
      elölről, így az új saját étel (a szerver elöl adja) azonnal látszik, a
      beírt keresés pedig nem oldódik fel. */
-  const refreshFoods = () => runFoodQuery();
+  const refreshFoods = () => {
+    refreshRecent(); // a törölt saját étel a „Legutóbbiak" közül is kerüljön ki
+    return runFoodQuery();
+  };
 
   /** Az adagválasztó megnyitása egy ételre — a napi összesítővel és a mai,
       EBBŐL az ételből származó bejegyzésekkel. A lista nyila és a saját étel

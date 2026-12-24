@@ -47,6 +47,7 @@ async function setupCustomFood({ scanner, confirmAction, onSaved, onLog } = {}) 
 
   let kcalMode = 'auto';
   let prefillSource = 'manual';
+  let lookup = 0; // az utolsó vonalkód-feloldás vagy megnyitás sorszáma
 
   /* A kategória-opciók a szerver kategória-listájából jönnek, nem a
      FOOD_GROUPS kliensoldali másolatából: így nincs két igazság, és a szerver
@@ -146,6 +147,7 @@ async function setupCustomFood({ scanner, confirmAction, onSaved, onLog } = {}) 
 
   /** A modál megnyitása, opcionálisan előre kitöltve (vonalkódról). */
   const open = (prefill = null) => {
+    lookup += 1; // a még úton lévő vonalkód-válasz már nem írhatja felül
     form.reset();
     kcalMode = 'auto';
     prefillSource = prefill?.source === 'openfoodfacts' ? 'openfoodfacts' : 'manual';
@@ -197,8 +199,15 @@ async function setupCustomFood({ scanner, confirmAction, onSaved, onLog } = {}) 
     const code = await scanner?.scan();
     if (!code) return; // megszakítva
 
+    /* A külső keresés másodpercekig tarthat. Ha közben elnavigáltak vagy új
+       űrlapot nyitottak, a késő válasz nem dobhat fel ablakot. */
+    const mine = ++lookup;
+    const page = location.hash;
+    const stale = () => mine !== lookup || location.hash !== page;
+
     try {
       const hit = await api.lookupBarcode(code);
+      if (stale()) return;
       if (hit.source === 'saved') {
         // Ezt a terméket már felvitted — nem kérdezzük meg újra a
         // tápértékeit, egyből az adagválasztó jön.
@@ -212,6 +221,7 @@ async function setupCustomFood({ scanner, confirmAction, onSaved, onLog } = {}) 
          modál ilyenkor ÜRESEN, a vonalkóddal előre kitöltve nyílik: a
          felhasználó a csomagolásról beírja az értékeket, és legközelebb már
          a saját listájából ismeri fel a szkenner. */
+      if (stale()) return;
       if (err.code !== SESSION_LOST) {
         showToast(err.message || 'A vonalkódot nem sikerült feloldani', 'error');
         open({ barcode: code });

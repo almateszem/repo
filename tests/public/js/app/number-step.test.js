@@ -29,3 +29,21 @@ test('minden számmező min-je a step többszöröse (vagy step="any")', () => {
   }
   assert.deepEqual(offenders, []);
 });
+
+/* A böngésző a step-rácsra nem eső értéket is elutasítja. Ami máshonnan
+   (check-in varázsló, étrend összege) érvényesen bekerülhet a mezőbe, azzal az
+   űrlapnak elküldhetőnek kell maradnia (H15). */
+const inputTag = (id) => html.match(new RegExp(`<input\\b[^>]*\\bid="${id}"[^>]*>`))[0];
+
+test('a célmezők minden egész számot elfogadnak', () => {
+  for (const id of ['nu-goal-calories', 'nu-goal-protein', 'co-goal-calories', 'co-goal-protein'])
+    assert.equal(attr(inputTag(id), 'step'), '1', id);
+});
+
+test('az erőfelmérés súlya nincs tárcsa-rácshoz kötve', () => {
+  assert.equal(attr(inputTag('pf-assess-weight'), 'step'), 'any');
+});
+
+test('a Regeneráció check-inje a 0,1 kg-os testsúllyal is menthető', () => {
+  assert.match(html.match(/<form\b[^>]*data-form="checkin"[^>]*>/)[0], /\bnovalidate\b/);
+});

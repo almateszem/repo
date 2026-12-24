@@ -12,7 +12,7 @@
 
 import { api } from '../shared/api.js';
 import { $ } from '../shared/dom.js';
-import { formatNumber } from '../shared/format.js';
+import { formatLiters, formatNumber } from '../shared/format.js';
 import { onPageShow } from '../app/router.js';
 import { showToast } from '../shared/toast.js';
 
@@ -34,9 +34,9 @@ async function setupWaterMeter() {
   let day = { totalMl: 0, entries: [], targetMl: 2640 };
 
   const render = () => {
-    const liters = Math.round((day.totalMl / 1000) * 100) / 100;
+    const liters = formatLiters(day.totalMl / 1000);
     const target = Math.round((day.targetMl / 1000) * 10) / 10;
-    litersEl.textContent = formatNumber(liters);
+    litersEl.textContent = liters;
     // Az edző által kitűzött célt megjelöljük: azt a sportoló nem módosíthatja
     const fromCoach = day.targetSource === 'coach';
     goalEl.textContent = `cél ${formatNumber(target)} liter${fromCoach ? ' · edződtől' : ''}`;
@@ -49,7 +49,7 @@ async function setupWaterMeter() {
     trackEl.classList.toggle('is-full', day.totalMl >= day.targetMl);
     trackEl.setAttribute(
       'aria-label',
-      `Napi folyadékbevitel: ${formatNumber(liters)} liter a ${formatNumber(target)} literes célból`,
+      `Napi folyadékbevitel: ${liters} liter a ${formatNumber(target)} literes célból`,
     );
 
     // Visszavonni csak akkor van mit, ha van bejegyzés. A gomb azért kell,
