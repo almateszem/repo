@@ -136,3 +136,21 @@ test('F2: a befejezés utáni betöltés „Következő programnap"-ot ír', () 
 test('a hook a sávot rajzolja (a betöltő a hooks-on át éri el)', () => {
   assert.equal(typeof hooks.programTemplate, 'function');
 });
+
+test('H1: a ma már kész terv nem töltődik be új edzésként', () => {
+  const before = toastText();
+  const editing = { source: null, planId: 3, workoutId: null };
+  const { applyTemplate, titleInput } = loader(editing);
+  applyTemplate({
+    source: 'plan',
+    done: true,
+    name: 'Kész nap',
+    exercises: [{ name: 'Fekvenyomás', sets: [] }],
+    planId: 3,
+    workoutId: null,
+  });
+  assert.equal(titleInput.value, '', 'a napló üres');
+  assert.equal(editing.planId, null, 'az új edzés szabad edzés');
+  assert.equal(editing.source, null);
+  assert.equal(toastText(), before, 'nincs „Mai terv betöltve"');
+});

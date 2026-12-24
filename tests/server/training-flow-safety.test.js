@@ -301,3 +301,20 @@ test('legutóbbi ételek: ételenként a legutóbbi adag, nagy naplónál is gyo
     ],
   );
 });
+
+test('a ma befejezett heti nap nem jön vissza új edzésként', async () => {
+  const api = await user();
+  await api('POST', '/api/plans', weekly());
+  const fresh = await template(api);
+  assert.equal(fresh.done ?? false, false, 'befejezés előtt még hátravan');
+  assert.equal((await api('POST', '/api/workouts', finished(fresh))).status, 201);
+  assert.equal((await template(api)).done, true);
+  assert.equal((await api('GET', '/api/dashboard')).json.todayDone, true);
+  assert.equal((await api('GET', '/api/readiness/advice')).json.items.length, 0);
+
+  // Másnap a terv megint hátravan, és egy mai új piszkozat elsőbbséget kap
+  assert.equal((await template(api, tomorrow())).done ?? false, false);
+  await api('PUT', '/api/workout-draft', { name: 'Ráadás', exercises: fresh.exercises });
+  assert.equal((await template(api)).source, 'draft');
+  assert.equal((await api('GET', '/api/dashboard')).json.todayDone, false);
+});

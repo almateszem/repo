@@ -71,7 +71,9 @@ function createContentLoader({
   /** A szervertől kapott induló tartalom betöltése a naplóba. Az
       `afterFinish` a programnap befejezése utáni betöltés: ott a betöltött
       nap már a KÖVETKEZŐ, nem a mai. */
-  const applyTemplate = (template, { afterFinish = false } = {}) => {
+  const applyTemplate = (received, { afterFinish = false } = {}) => {
+    // A ma már befejezett terv-nap nem kezdődik újra: a napló üres marad
+    const template = received?.done ? { name: '', exercises: [] } : received;
     // A blokkos program sávja vagy jóváhagyó kártyája (js/program/program-run.js)
     hooks.programTemplate?.(template);
     const wasProgramDay = editing.source === 'program';

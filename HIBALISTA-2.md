@@ -8,6 +8,15 @@
 
 ## Súlyos
 
+### - [x] H1 — A befejezett heti nap új edzésként jön vissza, és másodszor is naplózható
+
+`server/services/session-plan.js` (`workoutTemplate`), `public/js/workout/loading.js` (`applyTemplate`)
+
+- **Lépések:** heti terv → mai nap befejezése → oldal újratöltése (vagy „Új edzés”) → egy pipa → befejezés.
+- **Várt:** üres napló. **Kapott:** „Mai terv betöltve”, és két edzés a naplóban.
+- **Ok:** a sablon terv-ága nem nézte, van-e már mai edzés a tervből.
+- **Javítás:** a sablon `done: true`-t ad; a napló üres marad, az Áttekintő ugyanebből olvassa a „kész” jelzést, és kész napra nincs súlyjavaslat.
+
 ## Közepes
 
 ## Kicsi
@@ -16,6 +25,5 @@
 
 ## Gyanúk (még nincs kipróbálva)
 
-- **GY1** — A befejezett heti nap újratöltés után új edzésként jön vissza, és két percen túl másodszor is menthető (`server/services/session-plan.js`, `workoutTemplate` terv-ága).
 - **GY2** — Ha a befejezés válasza elvész, és a felhasználó csak két perc után próbálja újra, a heti vagy szabad edzés kétszer kerül a naplóba (`server/db/training.js`, `DUPLICATE_WINDOW_SECONDS`).
 - **GY3** — Egy régóta nyitva hagyott lap szerkesztése szó nélkül felülírja a másik eszközön frissebb piszkozatot (`saveWorkoutDraft`: nincs változat-ellenőrzés).

@@ -20,6 +20,7 @@ import {
   getWeightLog,
   getWorkoutDraft,
   getWorkouts,
+  getWorkoutsSince,
   hasDoneSet,
   markAdviceReduced,
   saveWorkoutDraft,
@@ -82,8 +83,14 @@ export function workoutTemplate(userId, today) {
   if (activePlan?.kind === 'program') return programTemplate(userId, activePlan, today);
   const plan = activePlan && getPlanForDay(userId, cycleDay(activePlan, today));
   if (plan) {
+    /* A ma már befejezett nap jelölve megy ki: az Edzés oldal nem tölti be
+       újra (másodszor is menthető lenne), az Áttekintő késznek mutatja. */
+    const done = getWorkoutsSince(userId, today).some(
+      (workout) => workout.date === today && belongsToPlan(workout, plan),
+    );
     return {
       source: 'plan',
+      done,
       name: plan.name,
       exercises: plan.exercises,
       planId: plan.id,
@@ -102,9 +109,11 @@ export function adviceFor(
   template = workoutTemplate(userId, todayDate),
   loadWorkouts = undefined,
 ) {
-  const empty = !template || !Array.isArray(template.exercises) || template.exercises.length === 0;
+  // A ma már befejezett nap szettjein nincs mit könnyíteni
+  const pending = template?.done ? null : template;
+  const empty = !Array.isArray(pending?.exercises) || pending.exercises.length === 0;
   return sessionAdvice(
-    template,
+    pending,
     empty ? null : readinessReport(userId, todayDate, loadWorkouts?.()),
     getCollection('exerciseCatalog') || [],
     getAdviceReduced(userId, todayDate),
