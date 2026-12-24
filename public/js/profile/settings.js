@@ -111,7 +111,7 @@ async function setupSettingsModal({ onNotifCatsChange, confirmAction } = {}) {
       user.sex = updated.sex;
       await api.refreshUser();
       hooks.refreshProfile?.().catch((err) => console.error('Profil frissítési hiba:', err));
-      showToast('Nem mentve');
+      showToast('A nemed elmentve');
     } catch (err) {
       sexSelect.value = user.sex ?? '';
       showToast(err.message || 'A nemet nem sikerült menteni', 'error');
@@ -144,20 +144,21 @@ async function setupSettingsModal({ onNotifCatsChange, confirmAction } = {}) {
     }
   });
 
-  // Adat-export: a teljes adat-pillanatkép letöltése JSON-ként + toast (demo)
+  // Adat-export: a teljes adat-pillanatkép letöltése JSON-ként
   $('[data-action="export-data"]').addEventListener('click', async () => {
     try {
       const snapshot = await api.exportAll();
       const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'podium-demo.json';
+      link.download = 'podium-adatok.json';
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    } catch {
-      /* ha a letöltés nem elérhető, a toast akkor is jelez */
+      showToast('Adatok exportálva');
+    } catch (err) {
+      console.error('Exportálási hiba:', err);
+      showToast(err.message || 'Az adatokat nem sikerült exportálni', 'error');
     }
-    showToast('Adatok exportálva · demo');
   });
 
   /* A név a szerveren él: az edző, a sportolók, az üzenetek és a többi
@@ -179,6 +180,7 @@ async function setupSettingsModal({ onNotifCatsChange, confirmAction } = {}) {
         const updated = await api.saveDisplayName(name);
         user.name = updated.name;
         await api.refreshUser();
+        hooks.refreshProfile?.().catch((err) => console.error('Profil frissítési hiba:', err));
         showToast('Név mentve');
       } catch (err) {
         nameInput.value = user.name;

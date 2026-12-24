@@ -91,6 +91,19 @@
 
 - 61,25 kg-ról a „+” 63,8-at írt 63,75 helyett. **Teszt:** `stepper.test.js`.
 
+### - [x] H17 — Sikertelen adat-exportnál is „Adatok exportálva” jelent meg
+
+`public/js/profile/settings.js`
+
+- **Lépések:** net nélkül Beállítások → Adatok exportálása. **Kapott:** siker-üzenet, fájl nélkül. **Javítás:** hibaüzenet jön; a fájl neve és az üzenet már nem „demo”. **Teszt:** `settings-feedback.test.js`.
+
+### - [x] H19 — A program aktiváló ablaka és a képletkészítő nyitva maradt oldalváltáskor
+
+`public/js/program/program-run.js`, `formula-window.js`
+
+- **Lépések:** nyitott ablaknál az „1” billentyű vagy a vissza gomb. **Kapott:** az oldal átváltott az ablak mögött, az ablak ottmaradt; Escape az aktiválásnál nem működött.
+- **Javítás:** a többi ablakkal egyforma viselkedés. **Teszt:** `program-overlays.test.js`.
+
 ## Kicsi
 
 ### - [x] H9 — A kiírt „@név” alakkal nem lehet meghívni
@@ -117,6 +130,18 @@
 
 - **Javítás:** a víz két tizedesig pontos. **Teszt:** `format-liters.test.js`.
 
+### - [x] H18 — A nem beállítása után „Nem mentve” jelent meg
+
+`public/js/profile/settings.js`
+
+- Úgy hangzott, mintha nem sikerült volna. Most: „A nemed elmentve”. **Teszt:** `settings-feedback.test.js`.
+
+### - [x] H20 — Átírt név után a nyitott profiloldal a régit mutatta
+
+`public/js/profile/settings.js`
+
+- **Teszt:** `settings-feedback.test.js`.
+
 ## Döntésre vár
 
 ### - [ ] H5 — A tegnap megkezdett, be nem fejezett heti edzést ma felülírja a mai terv (SÚLYOS)
@@ -126,5 +151,12 @@
 - **Lépések:** heti terv, kipipált szettek, a befejezés elmarad; másnap megnyitva a mai nap töltődik be. A tegnapi pipák nem látszanak, és az első mai mentés véglegesen felülírja őket. A blokkos program napja ugyanilyenkor megmarad.
 - **Miért döntés:** a mostani viselkedés le van írva a kódban („éjfél után a mai terv automatikusan betöltődik”).
 - **Javaslat:** ha tegnapról van kipipált szett, az Edzés oldal azt mutassa, a programnapéval azonos módon; a mai terv a befejezés után jöjjön.
+
+### - [ ] H21 — Az adat-exportból több saját adat kimarad (KICSI)
+
+`server/db/accounts.js` (`getSnapshot`)
+
+- Nincs benne: testméretek, víznapló, üzenetek és megjegyzések, saját cél, TM-ek és a program állása; a check-inekből csak az utolsó 1000. Benne van viszont a teljes étel- és gyakorlatlista, ami nem saját adat.
+- **Miért döntés:** bővítés, nem elromlott működés. **Javaslat:** a hiányzó saját adatok kerüljenek bele, a közös listák maradjanak ki.
 
 ## Gyanúk (még nincs kipróbálva)

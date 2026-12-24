@@ -155,7 +155,12 @@ let overlay = null;
 const closeActivation = () => {
   overlay?.remove();
   overlay = null;
+  document.removeEventListener('keydown', closeOnEscape);
+  window.removeEventListener('hashchange', closeActivation);
 };
+function closeOnEscape(event) {
+  if (event.key === 'Escape') closeActivation();
+}
 
 /** Az aktiválási párbeszéd: gyakorlatonként a TM (javaslat: az 1RM 90%-a),
     és a képletekhez hiányzó 1RM-ek. A sikeres aktiválás után `onDone`. */
@@ -219,7 +224,8 @@ async function openActivation(planId, { onDone }) {
     h('div', { class: 'pr-actions' }, ok, cancel),
   );
   closeActivation();
-  overlay = h('div', { class: 'fw-overlay' }, box);
+  // Az `is-open` jelzi a gyorsbillentyűknek, hogy ablak van nyitva
+  overlay = h('div', { class: 'fw-overlay is-open' }, box);
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) closeActivation();
   });
@@ -254,6 +260,8 @@ async function openActivation(planId, { onDone }) {
     }
   });
   document.body.append(overlay);
+  document.addEventListener('keydown', closeOnEscape);
+  window.addEventListener('hashchange', closeActivation);
   box.querySelector('input')?.focus();
 }
 

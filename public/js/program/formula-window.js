@@ -179,6 +179,8 @@ function render() {
   if (!W) {
     overlay?.remove();
     overlay = null;
+    document.removeEventListener('keydown', closeOnEscape);
+    window.removeEventListener('hashchange', close);
     return;
   }
   const { cfg } = W;
@@ -247,9 +249,14 @@ function render() {
     ),
   );
   if (!overlay) {
-    overlay = h('div', { class: 'fw-overlay' });
+    // Az `is-open` jelzi a gyorsbillentyűknek, hogy ablak van nyitva
+    overlay = h('div', { class: 'fw-overlay is-open' });
     bind(overlay);
     document.body.append(overlay);
+    /* A dokumentumon figyelünk: egy blokk lerakása újrarajzol, a fókusz
+       kiesik az ablakból, és az ablakon ülő figyelő nem kapná meg. */
+    document.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('hashchange', close);
   }
   const focused = document.activeElement?.dataset?.fwNum;
   overlay.replaceChildren(box);
@@ -259,6 +266,10 @@ function render() {
 function close() {
   W = null;
   render();
+}
+
+function closeOnEscape(event) {
+  if (event.key === 'Escape') close();
 }
 
 function bind(el) {
@@ -303,9 +314,6 @@ function bind(el) {
     if (t.dataset.fwOrm != null) {
       return commit(setAt(W.root, t.dataset.fwOrm, { t: 'orm', ex: t.value || null }));
     }
-  });
-  el.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') close();
   });
   el.addEventListener('dragstart', (event) => {
     const pal = event.target.closest?.('[data-fw-pal]');
