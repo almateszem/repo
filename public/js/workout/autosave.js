@@ -91,7 +91,13 @@ export function createDraftAutosave({ buildBody }) {
     setStatus('saving', 'Mentés…');
     inFlight = true;
     const mine = generation;
-    const request = api.saveWorkoutDraft(body.name, body.exercises, body.planId, body.workoutId);
+    const request = api.saveWorkoutDraft(
+      body.name,
+      body.exercises,
+      body.planId,
+      body.workoutId,
+      body.programStep,
+    );
     const settled = request.then(
       () => {},
       () => {},
@@ -109,6 +115,12 @@ export function createDraftAutosave({ buildBody }) {
     } catch (err) {
       console.error('Automatikus mentés sikertelen:', err);
       if (mine !== generation) return; // a lezárt edzésre nem próbálkozunk újra
+      /* 409: ezt a programnapot máshol már lezárták — az ismétlés sem
+         sikerülne, a teendőt a szerver mondata írja le. */
+      if (err.status === 409) {
+        setStatus('error', err.message);
+        return;
+      }
       const wait = AUTOSAVE_RETRY_MS[retryStep];
       if (wait === undefined) {
         setStatus(

@@ -44,6 +44,9 @@ import {
   saveWorkoutFeedback,
   setActivePlan,
   setDeclaredMax,
+  findRepeatedWorkout,
+  immediateTransaction,
+  releasePlanDraft,
   transaction,
   updatePlan,
   updateWeightEntry,
@@ -57,7 +60,14 @@ import { allWeekExercises, cycleDay, dayEntry, dayLabel } from '../plan-week.js'
 import { exerciseRecords, firstLoggedMaxes, prEntry } from '../records.js';
 import { planSafetyChecker } from '../session-advice.js';
 import { dayTitle, flattenDays } from '../program/program.js';
-import { dropProgramDraft, onWorkoutSaved, programSaveBlock } from '../services/program-run.js';
+import {
+  dropProgramDraft,
+  onWorkoutSaved,
+  programPlanId,
+  programSaveBlock,
+  programStepBlock,
+  switchActivePlan,
+} from '../services/program-run.js';
 import { suggestExercises } from '../suggestions.js';
 import { requestDate } from '../http/session.js';
 import {
@@ -80,6 +90,12 @@ import { WORKOUT_NAME_MAX } from '../limits.js';
     hiányzó/érvénytelen értékre null. A piszkozatnál mindkettő így viselkedik:
     terv nélkül szabad edzés, edzés-azonosító nélkül új edzés. */
 const parseRowId = (raw) => (Number.isInteger(raw) && raw > 0 ? raw : null);
+
+/** A program helyzete, amelyhez a felületen álló nap tartozik — vagy null. */
+const parseProgramStep = (raw) =>
+  Number.isInteger(raw?.cycle) && Number.isInteger(raw?.pos)
+    ? { cycle: raw.cycle, pos: raw.pos }
+    : null;
 
 /** Egy opcionális szám-mező beolvasása tartomány-ellenőrzéssel.
     Üres/hiányzó érték → null (a motor ezt „nem adta meg"-ként kezeli, nem
@@ -515,7 +531,12 @@ export function register(app, { catalogSearch }) {
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: 'Érvénytelen terv-azonosító.' });
     }
-    if (!deletePlan(req.user.id, id, req.today)) {
+    const wasProgram = getPlan(req.user.id, id)?.kind === 'program';
+    const deleted = immediateTransaction(() => {
+      if (wasProgram) releasePlanDraft(req.user.id, id, { detach: true });
+      return deletePlan(req.user.id, id, req.today);
+    });
+    if (!deleted) {
       return res
         .status(404)
         .json({ error: 'Nincs ilyen terved — lehet, hogy időközben törölték.' });
@@ -538,7 +559,9 @@ export function register(app, { catalogSearch }) {
         error: 'A blokkos programot az Aktiválás gombbal indítsd — az kéri be a TM-eket.',
       });
     }
-    const plan = setActivePlan(req.user.id, id, active, req.today);
+    const plan = active
+      ? switchActivePlan(req.user.id, id, req.today)
+      : setActivePlan(req.user.id, id, false, req.today);
     if (!plan) return res.status(404).json({ error: 'Nincs ilyen terved.' });
     // A kikapcsolt program piszkozata a régi napé — ne maradjon befejezhető
     if (!active && plan.kind === 'program') dropProgramDraft(req.user.id, id);
@@ -791,21 +814,29 @@ export function register(app, { catalogSearch }) {
   app.post('/api/workouts', (req, res) => {
     const workout = parseWorkoutBody(req.body);
     if (workout.error) return res.status(400).json({ error: workout.error });
-    /* Nyitott program-javaslat mellett a programnap nem menthető (a felület a
-       piszkozatot megtartja, és a javaslat-kártyát mutatja) — ld. ott. */
-    const blocked = programSaveBlock(req.user.id, parseRowId(req.body?.planId));
+    const userId = req.user.id;
+    const step = parseProgramStep(req.body?.programStep);
+    /* Egy lépés az egész: a napló, a program léptetése és a szabályok együtt
+       sikerülnek — félbeszakadva a program ugyanazt a napot adná újra. */
+    const { blocked, saved } = immediateTransaction(() => {
+      const planId = programPlanId(userId, parseRowId(req.body?.planId), step);
+      /* A már bent lévő mentés ismétlése (elveszett válasz) akkor is siker, ha
+         a program azóta továbblépett. */
+      const args = [userId, workout.name, req.today, workout.exercises, planId];
+      if (!findRepeatedWorkout(...args)) {
+        /* Nyitott program-javaslat mellett a programnap nem menthető (a felület
+           a piszkozatot megtartja, és a javaslat-kártyát mutatja) — ld. ott. */
+        const reason = programSaveBlock(userId, planId) ?? programStepBlock(userId, planId, step);
+        if (reason) return { blocked: reason };
+      }
+      const added = addWorkout(...args);
+      /* Blokkos program: az elvégzett programnap léptet (egyszer — a dupla
+         mentés ugyanazt a sort adja vissza, az pedig már jelölve van), és a
+         határon futó szabályok TM-javaslatot adhatnak. */
+      onWorkoutSaved(userId, added, req.today);
+      return { saved: added };
+    });
     if (blocked) return res.status(409).json({ error: blocked });
-    const saved = addWorkout(
-      req.user.id,
-      workout.name,
-      req.today,
-      workout.exercises,
-      parseRowId(req.body?.planId),
-    );
-    /* Blokkos program: az elvégzett programnap léptet (egyszer — a dupla
-       mentés ugyanazt a sort adja vissza, az pedig már jelölve van), és a
-       határon futó szabályok TM-javaslatot adhatnak. */
-    onWorkoutSaved(req.user.id, saved, req.today);
     res.status(201).json(saved);
   });
 
@@ -951,13 +982,17 @@ export function register(app, { catalogSearch }) {
     if (!exercises) {
       return res.status(400).json({ error: 'Érvénytelen piszkozat-szerkezet.' });
     }
+    const step = parseProgramStep(req.body?.programStep);
+    const planId = programPlanId(req.user.id, parseRowId(req.body?.planId), step);
+    const stale = programStepBlock(req.user.id, planId, step);
+    if (stale) return res.status(409).json({ error: stale });
     res.json(
       saveWorkoutDraft(
         req.user.id,
         name,
         exercises,
         req.today,
-        parseRowId(req.body?.planId),
+        planId,
         parseRowId(req.body?.workoutId),
       ),
     );

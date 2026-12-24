@@ -366,7 +366,10 @@ const api = {
     postJson(`/api/athletes/${linkId}/comments`, { targetId, text }),
   saveWorkoutFeedback: (workoutId, feedback) =>
     putJson(`/api/workouts/${workoutId}/feedback`, feedback),
-  saveWorkout: (name, exercises, planId) => postJson('/api/workouts', { name, exercises, planId }),
+  // A `programStep` a programnap helyzete a sablonból: a szerver ebből veszi
+  // észre, ha a napot egy másik lapon már lezárták (409).
+  saveWorkout: (name, exercises, planId, programStep) =>
+    postJson('/api/workouts', { name, exercises, planId, programStep }),
   // Mentett edzés javítása. A dátumot NEM küldjük: az edzés a saját napján
   // marad — a javítás nem helyezi át a naplóban.
   updateWorkout: (id, name, exercises) => putJson(`/api/workouts/${id}`, { name, exercises }),
@@ -374,8 +377,8 @@ const api = {
   // ezért utána a PR-lista és a diagramok is frissítendők.
   deleteWorkout: (id) => del(`/api/workouts/${id}`),
   // Az épp szerkesztett edzés piszkozata — betöltéskor visszaáll, minden változtatás menti
-  saveWorkoutDraft: (name, exercises, planId, workoutId) =>
-    putJson('/api/workout-draft', { name, exercises, planId, workoutId }),
+  saveWorkoutDraft: (name, exercises, planId, workoutId, programStep) =>
+    putJson('/api/workout-draft', { name, exercises, planId, workoutId, programStep }),
   // Az edzés lezárása után a piszkozat törlődik — új edzés kezdhető ugyanaznap
   clearWorkoutDraft: () => del('/api/workout-draft'),
   // Edzésterv mentése/szerkesztése (terv-építő) — a hét hét napja (plan-week.js);

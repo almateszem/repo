@@ -57,6 +57,7 @@ function setupPlans(planBuilder, workout, confirmAction, programBuilder = null) 
        lista újratöltése külön ág — ha az bukik el, az nem íráshiba. */
     button.closest('.pl-card')?.remove();
     showToast(`„${name}" törölve`);
+    hooks.activePlanChanged?.().catch(console.error);
     renderPlans().catch((err) => {
       console.error(err);
       showToast('A lista frissítése nem sikerült', 'error');
@@ -156,6 +157,7 @@ function setupPlans(planBuilder, workout, confirmAction, programBuilder = null) 
     try {
       await api.setPlanActive(plan.id, true);
       await renderPlans();
+      await hooks.activePlanChanged?.().catch(console.error);
       showToast(`„${plan.name}” az aktív terv — ennek a hete töltődik az Edzés oldalra`);
     } catch (err) {
       console.error(err);

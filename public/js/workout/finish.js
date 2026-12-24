@@ -52,6 +52,7 @@ export function bindFinish({
 
     await clearEditor();
     await refreshAfterWorkoutChange();
+    await hooks.reloadWorkoutTemplate?.({ programOnly: true });
     showToast('Az edzés módosításai mentve');
   };
 
@@ -101,6 +102,7 @@ export function bindFinish({
         titleInput.value.trim(),
         readCurrentWorkout(),
         editing.planId,
+        editing.programStep,
       );
 
       // A függő automatikus mentés leállítása (különben visszaírná a most
@@ -129,8 +131,13 @@ export function bindFinish({
       showToast('Edzés befejezve és naplózva');
       navigate('summary');
       /* Blokkos program: a haladás az elvégzett edzéshez igazodik — a
-         következő programnap (vagy egy szabály javaslata) azonnal betöltődik. */
-      if (fromProgram) await hooks.reloadWorkoutTemplate?.({ afterFinish: true });
+         következő programnap (vagy egy szabály javaslata) azonnal betöltődik.
+         Szabad edzés után is: a program mai napja még hátravan. Heti tervnél
+         nem — ott ugyanaz, az épp befejezett nap jönne vissza. */
+      await hooks.reloadWorkoutTemplate?.({
+        afterFinish: fromProgram,
+        programOnly: !fromProgram,
+      });
     } catch (err) {
       console.error(err);
       showToast(err.message || 'Nem sikerült menteni az edzést', 'error');

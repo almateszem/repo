@@ -1,0 +1,303 @@
+/**
+ * Podium — az edzésnapló és a program útja váratlan helyzetekben (HTTP)
+ * ------------------------------------------------------------------------
+ * Két megnyitott lap, félbeszakadt mentés, éjfél, tervváltás, kiürített
+ * napló: egyik sem veszíthet munkát, és nem léptetheti el a programot.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { startServer, cookieFrom } from './test-harness.js';
+
+const { request, workDir } = await startServer({ label: 'training-flow' });
+
+let seq = 0;
+async function user() {
+  seq += 1;
+  const res = await request('POST', '/api/auth/register', {
+    body: { username: `flow${seq}`, displayName: `Teszt ${seq}`, password: 'jelszo123' },
+  });
+  assert.equal(res.status, 201);
+  const cookie = cookieFrom(res);
+  return (method, url, body, headers) => request(method, url, { cookie, body, headers });
+}
+
+const num = (v, pct = false) => ({ t: 'num', v, pct });
+const day = (name) => ({
+  name,
+  exercises: [
+    {
+      name: 'Guggolás',
+      role: 'main',
+      sets: [
+        {
+          count: 2,
+          reps: 5,
+          amrap: false,
+          weight: { t: 'op', op: '*', a: num(80, true), b: { t: 'tm' } },
+        },
+      ],
+    },
+  ],
+});
+async function startProgram(api, names = ['A', 'B', 'C'], rules = []) {
+  const created = await api('POST', '/api/programs', {
+    name: 'Program',
+    program: { weeks: [{ label: '1. hét', days: names.map(day) }], rules, steps: {} },
+  });
+  assert.equal(created.status, 201);
+  const { id } = created.json;
+  const active = await api('POST', `/api/programs/${id}/activate`, {
+    trainingMaxes: { Guggolás: 100 },
+    oneRms: {},
+  });
+  assert.ok(active.status < 300);
+  return id;
+}
+const weekly = (name = 'Heti nap') => ({
+  name: 'Heti terv',
+  week: Array.from({ length: 7 }, () => ({
+    type: 'workout',
+    name,
+    exercises: [{ name: 'Fekvenyomás', sets: [{ reps: '8', weight: '60' }] }],
+  })),
+});
+const template = async (api, headers) =>
+  (await api('GET', '/api/workout-template', undefined, headers)).json;
+const position = async (api, id) => (await api('GET', `/api/programs/${id}`)).json.state.pos;
+/** A sablon úgy, ahogy a felület küldi: kipipálva, a program helyzetével. */
+const finished = (t, reps) => ({
+  name: t.name,
+  planId: t.planId,
+  programStep: t.program && { cycle: t.program.cycle, pos: t.program.pos },
+  exercises: t.exercises.map((exercise) => ({
+    ...exercise,
+    sets: exercise.sets.map((set) => ({ ...set, ...(reps && { reps }), done: true })),
+  })),
+});
+const tomorrow = () => ({
+  'X-Client-Date': new Date(Date.now() + 86_400_000).toLocaleDateString('sv').replaceAll('-', '.'),
+});
+const logged = async (api) => (await api('GET', '/api/workouts')).json.length;
+
+test('két lap: a máshol már lezárt programnap nem léptet még egyet', async () => {
+  const api = await user();
+  const id = await startProgram(api);
+  const stale = await template(api);
+  assert.equal((await api('POST', '/api/workouts', finished(stale))).status, 201);
+
+  const again = await api('POST', '/api/workouts', finished(stale, '6'));
+  assert.equal(again.status, 409);
+  assert.match(again.json.error, /már lezártad/);
+  assert.equal(await position(api, id), 1);
+  assert.equal(await logged(api), 1);
+
+  // A régi lap automatikus mentése sem hozhatja vissza az A napot
+  assert.equal((await api('PUT', '/api/workout-draft', finished(stale, '6'))).status, 409);
+  assert.match((await template(api)).name, /B/);
+});
+
+test('az elveszett válasz utáni ismétlés a ciklus utolsó napján is siker', async () => {
+  const api = await user();
+  const id = await startProgram(api, ['A']);
+  const body = finished(await template(api));
+  const first = await api('POST', '/api/workouts', body);
+  const retry = await api('POST', '/api/workouts', body);
+  assert.equal(retry.status, 201);
+  assert.equal(retry.json.id, first.json.id);
+  assert.equal(await position(api, id), 1);
+  assert.equal((await template(api)).source, 'program-review');
+});
+
+test('félbeszakadt mentés: vagy minden megtörténik, vagy semmi', async () => {
+  const api = await user();
+  const id = await startProgram(api);
+  const body = finished(await template(api));
+  await api('PUT', '/api/workout-draft', body);
+
+  const db = new DatabaseSync(path.join(workDir, 'training-flow.db'));
+  const broken = async (run) => {
+    db.exec(`CREATE TRIGGER broken BEFORE UPDATE ON program_state
+             BEGIN SELECT RAISE(ABORT, 'próba'); END`);
+    try {
+      return await run();
+    } finally {
+      db.exec('DROP TRIGGER broken');
+    }
+  };
+  try {
+    assert.equal((await broken(() => api('POST', '/api/workouts', body))).status, 500);
+    assert.equal(await logged(api), 0, 'az edzés sem maradt a naplóban');
+    assert.equal((await template(api)).source, 'draft', 'a piszkozat megmaradt');
+
+    assert.equal((await api('POST', '/api/workouts', body)).status, 201);
+    assert.equal(await position(api, id), 1, 'az újrapróbálás léptet');
+    assert.equal(await logged(api), 1);
+
+    // Ciklus végi jóváhagyás: a TM és a következő ciklus is együtt megy
+    await api('POST', `/api/programs/${id}/skip`, { to: 'cycle-end' });
+    const maxes = async () =>
+      db.prepare("SELECT COUNT(*) AS n FROM training_maxes WHERE source = 'review'").get().n;
+    const before = await maxes();
+    const review = () => api('POST', `/api/programs/${id}/review`, { decisions: {} });
+    assert.equal((await broken(review)).status, 500);
+    assert.equal(await maxes(), before);
+  } finally {
+    db.close();
+  }
+});
+
+test('éjfél után a félbehagyott programnap a pipáival együtt marad', async () => {
+  const api = await user();
+  await startProgram(api);
+  const fresh = await template(api);
+  const half = finished(fresh);
+  half.exercises[0].sets[1].done = false;
+  await api('PUT', '/api/workout-draft', half);
+  const next = await template(api, tomorrow());
+  assert.equal(next.source, 'draft');
+  assert.deepEqual(
+    next.exercises[0].sets.map((set) => set.done),
+    [true, false],
+  );
+  assert.equal(next.program.pos, 0, 'programnap maradt');
+});
+
+test('éjfél után a pipa nélküli programnap friss súlyokkal jön', async () => {
+  const api = await user();
+  await startProgram(api);
+  const fresh = await template(api);
+  await api('PUT', '/api/workout-draft', { ...finished(fresh), exercises: fresh.exercises });
+  assert.equal((await template(api, tomorrow())).source, 'program');
+});
+
+test('tervváltás: a régi programnap nem marad az Edzés oldalon', async () => {
+  const api = await user();
+  await startProgram(api);
+  const old = await template(api);
+  const plan = (await api('POST', '/api/plans', weekly())).json;
+  await api('PUT', '/api/workout-draft', { ...finished(old), exercises: old.exercises });
+  await api('POST', `/api/plans/${plan.id}/active`, { active: true });
+  const now = await template(api);
+  assert.equal(now.source, 'plan');
+  assert.match(now.name, /Heti nap/);
+});
+
+test('tervváltás megkezdett edzéssel: a munka megmarad, szabad edzésként', async () => {
+  const api = await user();
+  const id = await startProgram(api);
+  const body = finished(await template(api));
+  const plan = (await api('POST', '/api/plans', weekly())).json;
+  await api('PUT', '/api/workout-draft', body);
+  await api('POST', `/api/plans/${plan.id}/active`, { active: true });
+  const kept = await template(api);
+  assert.equal(kept.source, 'draft');
+  assert.equal(kept.planId, null);
+  assert.equal(kept.exercises[0].sets[0].done, true);
+
+  // A nyitva maradt lap még a régi program azonosítójával ment és fejez be
+  await api('PUT', '/api/workout-draft', body);
+  assert.equal((await template(api)).planId, null);
+  const saved = await api('POST', '/api/workouts', body);
+  assert.equal(saved.status, 201);
+  assert.equal(saved.json.planId ?? null, null);
+  assert.equal(await position(api, id), 0);
+});
+
+test('a program törlése után sem marad ott a napja', async () => {
+  const api = await user();
+  const id = await startProgram(api);
+  const old = await template(api);
+  await api('PUT', '/api/workout-draft', { ...finished(old), exercises: old.exercises });
+  assert.equal((await api('DELETE', `/api/plans/${id}`)).status, 204);
+  assert.equal(await template(api), null);
+});
+
+test('edzői terv elfogadása is elengedi a régi programnapot', async () => {
+  const coach = await user();
+  const api = await user();
+  const username = `flow${seq}`;
+  const { linkId } = (await coach('POST', '/api/athletes', { username })).json;
+  await api('POST', `/api/coach/invites/${linkId}/accept`);
+  const plan = (await coach('POST', '/api/plans', weekly('Edzői nap'))).json;
+  const offer = await coach('POST', `/api/athletes/${linkId}/plan`, { planId: plan.id });
+  assert.equal(offer.status, 201);
+
+  await startProgram(api);
+  const old = await template(api);
+  await api('PUT', '/api/workout-draft', { ...finished(old), exercises: old.exercises });
+  assert.equal((await api('POST', `/api/plan-offers/${offer.json.id}/accept`)).status, 201);
+  assert.match((await template(api)).name, /Edzői nap/);
+});
+
+test('a kiürített napló nem takarja el a mai tervet és a programot', async () => {
+  const api = await user();
+  await api('PUT', '/api/workout-draft', { name: '', exercises: [] });
+  assert.equal(await template(api), null, 'terv nélkül üres a napló');
+  await api('PUT', '/api/workout-draft', { name: 'Mell nap', exercises: [] });
+  assert.equal((await template(api)).name, 'Mell nap', 'a beírt név megmarad');
+
+  await api('POST', '/api/plans', weekly());
+  assert.equal((await template(api)).source, 'plan');
+  await startProgram(api);
+  assert.equal((await template(api)).source, 'program');
+});
+
+test('fájdalomszabály: a kitöltött check-in jelölt fájdalom nélkül nulla fájdalom', async () => {
+  const rule = {
+    on: 'cycle',
+    when: { t: 'cmp', op: '>=', a: { t: 'stat', k: 'pain' }, b: num(7) },
+    then: { t: 'addPct', pct: -30 },
+    otherwise: { t: 'step' },
+  };
+  const suggested = async (checkin) => {
+    const api = await user();
+    await startProgram(api, ['A'], [rule]);
+    if (checkin) await api('PUT', '/api/checkin', checkin);
+    await api('POST', '/api/workouts', finished(await template(api)));
+    return (await template(api)).suggestions[0].suggested;
+  };
+  assert.equal(await suggested({ energy: 4, pain: {} }), 105);
+  assert.equal(await suggested({ energy: 4, pain: { chest: 8 } }), 70);
+  assert.equal(await suggested(null), 100, 'check-in nélkül továbbra sincs adat');
+});
+
+test('legutóbbi ételek: ételenként a legutóbbi adag, nagy naplónál is gyorsan', async () => {
+  const api = await user();
+  const foods = (await api('GET', '/api/foods')).json;
+  const names = foods.items.slice(0, 3).map((food) => food.name);
+  for (const [index, name] of [names[0], names[1], names[0], names[2]].entries()) {
+    const res = await api('POST', '/api/nutrition/log', { name, grams: 100 + index });
+    assert.equal(res.status, 201);
+  }
+  const db = new DatabaseSync(path.join(workDir, 'training-flow.db'));
+  try {
+    const row = db.prepare('SELECT * FROM nutrition_log ORDER BY id LIMIT 1').get();
+    const columns = Object.keys(row);
+    // Három évnyi, régebbi sor (kisebb azonosítóval) ugyanennek a felhasználónak
+    const insert = db.prepare(
+      `INSERT INTO nutrition_log (${columns}) VALUES (${columns.map(() => '?')})`,
+    );
+    db.exec('BEGIN');
+    for (let i = 1; i <= 6500; i += 1) {
+      insert.run(
+        ...columns.map((key) => ({ id: -i, name: `régi étel ${i % 45}` })[key] ?? row[key]),
+      );
+    }
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+  const started = performance.now();
+  const recent = (await api('GET', '/api/nutrition/recent')).json;
+  assert.ok(performance.now() - started < 1000, 'korábban 3,5 másodperc volt');
+  assert.deepEqual(
+    recent.map((food) => [food.name, food.grams]),
+    [
+      [names[2], 103],
+      [names[0], 102],
+      [names[1], 101],
+    ],
+  );
+});

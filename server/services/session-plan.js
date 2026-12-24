@@ -20,6 +20,7 @@ import {
   getWeightLog,
   getWorkoutDraft,
   getWorkouts,
+  hasDoneSet,
   markAdviceReduced,
   saveWorkoutDraft,
 } from '../db.js';
@@ -41,7 +42,11 @@ export function belongsToPlan(entry, plan) {
     a mai hétnapra ütemezett terv → korábbi (nem mai) piszkozat → null
     (ilyenkor a kliens üres edzésnaplót mutat). Így éjfél után a napra
     beállított terv automatikusan az edzésnaplóba töltődik, de egy megkezdett
-    mai edzést sosem ír felül. A dashboard edzésneve is ebből jön. */
+    mai edzést sosem ír felül. A dashboard edzésneve is ebből jön.
+
+    Két kivétel: a gyakorlat nélküli piszkozat (kiürített napló) nem előzi meg
+    a mai tervet, és az aktív program TEGNAP félbehagyott, kipipált napja
+    megmarad — a program napja nem naptári nap, éjfélkor nem jár le. */
 export function workoutTemplate(userId, today) {
   /* A workoutId is átmegy: ha a piszkozat egy VISSZANYITOTT edzésé, akkor a
      felület újratöltés után is tudja, hogy javítás van folyamatban — különben
@@ -56,7 +61,15 @@ export function workoutTemplate(userId, today) {
 
   const draft = getWorkoutDraft(userId);
   const activePlan = getActivePlan(userId);
-  if (draft && draft.date === today) {
+  const emptied = draft && draft.exercises.length === 0 && draft.workoutId === null;
+  const unfinished =
+    draft &&
+    activePlan?.kind === 'program' &&
+    draft.planId === activePlan.id &&
+    draft.workoutId === null &&
+    draft.date === shiftDate(today, -1) &&
+    hasDoneSet(draft.exercises);
+  if (draft && !emptied && (draft.date === today || unfinished)) {
     /* A programnap piszkozata a program helyzetével együtt: a felület ebből
        tudja, hogy programnap (sáv, befejezés utáni következő nap). */
     const info = activePlan?.kind === 'program' && programDraftInfo(userId, activePlan, draft);
@@ -77,7 +90,7 @@ export function workoutTemplate(userId, today) {
       workoutId: null,
     };
   }
-  if (draft) return fromDraft(draft);
+  if (draft && !(emptied && !draft.name)) return fromDraft(draft);
   return null;
 }
 

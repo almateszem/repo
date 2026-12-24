@@ -55,7 +55,7 @@ seedCollections();
 // 4. A lejárt munkamenetek takarítása (bejelentkezéskor és naponta is fut)
 purgeExpiredSessions();
 
-export { transaction, closeDatabase } from './connection.js';
+export { transaction, immediateTransaction, closeDatabase } from './connection.js';
 export { getCollection } from './schema.js';
 export { ENSURED_COLUMNS } from './migrations.js';
 export * from './accounts.js';

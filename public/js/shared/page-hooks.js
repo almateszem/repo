@@ -20,6 +20,11 @@ export const hooks = {
       programnap befejezése és a jóváhagyó kártyák hívják. */
   reloadWorkoutTemplate: null,
 
+  /** Az aktív terv változott: a mai napja kerüljön az Edzés oldalra, ha ott
+      nincs megkezdett munka — a setupWorkout állítja be; a terv mentése,
+      aktiválása és az edzői terv elfogadása hívja. */
+  activePlanChanged: null,
+
   /** Munkamenet-vesztés menet közben (lejárt süti, másik eszközről kiléptetés).
       A setupAuthGate tölti fel; az api réteg hívja 401-re. */
   onSessionLost: null,

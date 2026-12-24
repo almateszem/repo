@@ -73,7 +73,8 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
      Azért objektum és nem három `let`: a betöltő modul (workout/loading.js)
      is írja, importált kötésre pedig nem lehet értéket adni. */
   // A `source` a betöltött sablon forrása ('program' = blokkos programnap)
-  const editing = { planId: null, workoutId: null, date: '', source: null };
+  // A `programStep` a programnap helyzete ({ cycle, pos }) — a mentéssel utazik
+  const editing = { planId: null, workoutId: null, date: '', source: null, programStep: null };
 
   const editingBar = $('[data-editing-workout]');
   const editingText = $('[data-editing-text]', editingBar);
@@ -119,6 +120,7 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
     exercises: readCurrentWorkout(),
     planId: editing.planId,
     workoutId: editing.workoutId,
+    programStep: editing.workoutId === null ? editing.programStep : null,
   });
 
   /* ---- Automatikus mentés ----
@@ -367,6 +369,8 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
     editing.planId = null;
     editing.workoutId = null;
     editing.date = '';
+    editing.source = null;
+    editing.programStep = null;
     prefs.set(WORKOUT_START_KEY, null); // az edzés-óra a következő első pipával indul
     syncEmpty();
     syncEditingState();
@@ -417,6 +421,8 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
      nem kérdezünk rá külön. */
   $('[data-action="cancel-workout-edit"]').addEventListener('click', async () => {
     await clearEditor();
+    // A javítás előtti napló helyére a mai terv vagy programnap jön vissza
+    await hooks.reloadWorkoutTemplate().catch(console.error);
     showToast('Szerkesztés megszakítva — az edzés változatlan');
   });
 
@@ -432,8 +438,27 @@ async function setupWorkout(videoModal, prModal, picker, confirmAction) {
 
   /* A mai sablon újratöltése: a programnap befejezése után a következő nap
      (vagy a szabály javaslata) jön, a jóváhagyás után pedig az új súlyok. */
-  hooks.reloadWorkoutTemplate = async (options) =>
-    replaceFromServer(await api.getWorkoutTemplate(), options);
+  hooks.reloadWorkoutTemplate = async ({ programOnly = false, ...options } = {}) => {
+    const template = await api.getWorkoutTemplate();
+    if (programOnly && !template?.program) return;
+    replaceFromServer(template, options);
+  };
+
+  /* Az aktív terv változott (mentés, aktiválás, elfogadott edzői terv): a mai
+     napja azonnal az Edzés oldalra kerül — korábban csak az oldal
+     újratöltése után jött meg. Megkezdett, javított vagy kézzel összeállított
+     edzéshez nem nyúlunk. */
+  hooks.activePlanChanged = async () => {
+    const own = editing.planId === null && list.children.length > 0;
+    if (own || editing.workoutId !== null || doneSetCount() > 0) return;
+    const template = await api.getWorkoutTemplate();
+    if (!template) {
+      list.replaceChildren();
+      titleInput.value = '';
+      editing.planId = null;
+    }
+    replaceFromServer(template);
+  };
 
   return { loadPlan, replaceFromServer };
 }

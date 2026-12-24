@@ -4,6 +4,7 @@ import { api } from '../shared/api.js';
 import { $, $$ } from '../shared/dom.js';
 import { copyExercises, inlineSameDays } from '../shared/plan-sources.js';
 import { dayAdjective, dayLetter, dayRound, dayTitle } from '../shared/plan-week.js';
+import { hooks } from '../shared/page-hooks.js';
 import { showToast } from '../shared/toast.js';
 import { navigate } from '../app/router.js';
 import { renderPlans } from './plans.js';
@@ -419,6 +420,7 @@ async function setupPlanBuilder(picker, workoutPicker, confirmAction) {
     showToast(editingId ? 'Terv frissítve' : 'Terv elmentve');
     startNew();
     navigate('plans');
+    hooks.activePlanChanged?.().catch(console.error);
     renderPlans().catch((err) => {
       console.error(err);
       showToast('A lista frissítése nem sikerült', 'error');

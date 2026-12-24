@@ -45,8 +45,7 @@ import {
   getWorkoutsSince,
   markMessagesRead,
   resolvePlanAssignment,
-  setActivePlan,
-  transaction,
+  immediateTransaction,
 } from '../db.js';
 import { buildNotifications } from '../notifications.js';
 import { computeReadiness } from '../recovery.js';
@@ -58,6 +57,7 @@ const INVITE = { as: 'athlete', status: 'pending', notFound: 'Nincs ilyen meghí
 /** Az üzenet-szál: bármelyik oldalról, ÉLŐ kapcsolat. */
 const THREAD = { notFound: 'Nincs ilyen beszélgetés.' };
 import { inviteMissLimiter, messageLimiter, tooManyRequests } from '../http/session.js';
+import { switchActivePlan } from '../services/program-run.js';
 import { nutritionInput } from '../services/session-plan.js';
 
 /* ======================================================================
@@ -583,11 +583,11 @@ export function register(app) {
 
     // A lezárás, a másolat és az aktiválás egy lépés: félúton nem marad
     // elfogadott ajánlat terv nélkül
-    const active = transaction(() => {
+    const active = immediateTransaction(() => {
       resolvePlanAssignment(offer.id, 'accepted');
       // Az assignmentId köti a tervet az edzőhöz: a terv-követés ehhez mér
       const added = addPlan(req.user.id, offer.name, req.today, offer.week, offer.id);
-      return setActivePlan(req.user.id, added.id, true, req.today);
+      return switchActivePlan(req.user.id, added.id, req.today);
     });
     res.status(201).json(active);
   });

@@ -102,6 +102,28 @@ export function transaction(fn) {
   }
 }
 
+let immediateOpen = false;
+
+/** Mint a transaction, de az írási zárat az ELEJÉN kéri (BEGIN IMMEDIATE):
+    olyan műveletnek, ami előbb olvas, és abból dönti el, mit ír. Egymásba
+    ágyazva a belső hívás a külső része lesz (SAVEPOINT) — így az edzés
+    mentése és a program léptetése együtt sikerül vagy együtt marad el. */
+export function immediateTransaction(fn) {
+  if (immediateOpen) return transaction(fn);
+  db.exec('BEGIN IMMEDIATE');
+  immediateOpen = true;
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  } finally {
+    immediateOpen = false;
+  }
+}
+
 /** Az adatbázis-kapcsolat lezárása.
 
     A szervernek erre nincs szüksége (a folyamat végéig nyitva tartja a fájlt),

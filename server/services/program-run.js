@@ -23,6 +23,7 @@ import {
   getTrueMaxes,
   getWorkoutDraft,
   getWorkouts,
+  immediateTransaction,
   initProgramState,
   setActivePlan,
   setDeclaredMax,
@@ -33,6 +34,7 @@ import {
   tagProgramWorkout,
   untagProgramWorkouts,
   getActivePlan,
+  releasePlanDraft,
 } from '../db.js';
 import { roundToPlate } from '../program/formula.js';
 import {
@@ -94,7 +96,11 @@ export function activationNeeds(userId, plan) {
  * Aktiválás: a hiányzó értékek mentése, az állapot indítása (ha még nincs —
  * az újraaktiválás folytatás), és a terv aktívvá tétele.
  */
-export function activateProgram(userId, plan, { trainingMaxes = {}, oneRms = {} }, today) {
+export function activateProgram(userId, plan, values, today) {
+  return immediateTransaction(() => activate(userId, plan, values, today));
+}
+
+function activate(userId, plan, { trainingMaxes = {}, oneRms = {} }, today) {
   const needs = activationNeeds(userId, plan);
   const missing =
     needs.trainingMaxes.some((n) => !isKg(trainingMaxes[n.exercise])) ||
@@ -109,8 +115,21 @@ export function activateProgram(userId, plan, { trainingMaxes = {}, oneRms = {} 
     addTrainingMax(userId, ex, tm, today, suggested === tm ? 'from1rm' : 'manual');
   }
   initProgramState(userId, plan.id, today, getTrueMaxes(userId));
-  setActivePlan(userId, plan.id, true, today);
+  switchActivePlan(userId, plan.id, today);
   return { plan: getPlan(userId, plan.id) };
+}
+
+/** Másik terv aktiválása: a leváltott terv napja nem maradhat az Edzés
+    oldalon az új helyett (releasePlanDraft). */
+export function switchActivePlan(userId, planId, today) {
+  return immediateTransaction(() => {
+    const previous = getActivePlan(userId);
+    const plan = setActivePlan(userId, planId, true, today);
+    if (plan && previous && previous.id !== plan.id) {
+      releasePlanDraft(userId, previous.id, { detach: previous.kind === 'program' });
+    }
+    return plan;
+  });
 }
 
 const total = (plan) => flattenDays(plan.program).length;
@@ -187,6 +206,26 @@ export function programSaveBlock(userId, planId) {
   return null;
 }
 
+/** A felületen álló programnap már nem a program mostani napja: egy másik
+    lapon vagy eszközön közben lezárták (vagy ugrottak). Enélkül a régi nap a
+    KÖVETKEZŐ nap helyére mentődne, és az kimaradna. A `step` a sablonnal
+    kapott { cycle, pos }; nélküle (régi kliens) nincs mihez mérni. */
+export function programStepBlock(userId, planId, step) {
+  const plan = getActivePlan(userId);
+  if (!step || plan?.kind !== 'program' || planId !== plan.id) return null;
+  const state = getProgramState(userId, plan.id);
+  if (!state) return null;
+  const pos = state.pending ? state.pos : Math.min(state.pos, total(plan) - 1);
+  if (step.cycle === state.cycle && step.pos === pos) return null;
+  return 'Ezt a programnapot egy másik lapon vagy eszközön már lezártad — töltsd újra az oldalt a következő naphoz.';
+}
+
+/** A programnapként küldött edzés terve: ha a program közben már nem aktív,
+    az edzés szabad edzés (ugyanaz, mint a releasePlanDraft-nál). */
+export function programPlanId(userId, planId, step) {
+  return step && getActivePlan(userId)?.id !== planId ? null : planId;
+}
+
 /** A program piszkozatának törlése (ugratás, kikapcsolás). A piszkozat a
     RÉGI napé: ha megmaradna, a szerver azt adná vissza a program új helyzete
     helyett, és a régi nap befejezhető maradna a program azonosítójával. */
@@ -198,7 +237,10 @@ export function dropProgramDraft(userId, planId) {
     alvásórák, és a mentéskor rögzített készenlét. */
 function withCheckin(userId, workout) {
   const ci = getCheckin(userId, workout.date);
+  /* A testtérkép nullát nem tárol: a kitöltött check-in jelölés nélkül azt
+     jelenti, hogy semmi nem fáj. „Nincs adat" csak check-in nélkül van. */
   const pains = Object.values(ci?.pain ?? {}).filter((v) => Number.isFinite(v));
+  if (ci) pains.push(0);
   return {
     ...workout,
     checkin: {
@@ -270,6 +312,10 @@ export function onWorkoutSaved(userId, workout, today) {
 
 /** Ugratás: a következő nap, a következő hét, vagy a ciklus vége. */
 export function skipProgram(userId, plan, to) {
+  return immediateTransaction(() => skip(userId, plan, to));
+}
+
+function skip(userId, plan, to) {
   const state = getProgramState(userId, plan.id);
   if (!state) return { error: 'A program még nincs aktiválva.' };
   if (state.pending) return { error: 'A ciklus lezárult — előbb hagyd jóvá a TM-eket.' };
@@ -294,6 +340,10 @@ export function skipProgram(userId, plan, to) {
     nem duplázódik a ciklus statisztikáiban. A közben elfogadott TM-változás
     marad. Ugyanazok a tiltások, mint az ugratásnál; ciklushatáron át nincs. */
 export function stepBackProgram(userId, plan) {
+  return immediateTransaction(() => stepBack(userId, plan));
+}
+
+function stepBack(userId, plan) {
   const state = getProgramState(userId, plan.id);
   if (!state) return { error: 'A program még nincs aktiválva.' };
   if (state.pending) return { error: 'A ciklus lezárult — előbb hagyd jóvá a TM-eket.' };
@@ -318,9 +368,11 @@ const decided = (items, decisions) =>
 export function approveReview(userId, plan, decisions, today) {
   const state = getProgramState(userId, plan.id);
   if (!state?.pending) return { error: 'Nincs jóváhagyásra váró áttekintés.' };
-  for (const { exercise, tm } of decided(state.pending, decisions))
-    addTrainingMax(userId, exercise, tm, today, 'review');
-  startNextCycle(userId, plan.id, today, getTrueMaxes(userId));
+  immediateTransaction(() => {
+    for (const { exercise, tm } of decided(state.pending, decisions))
+      addTrainingMax(userId, exercise, tm, today, 'review');
+    startNextCycle(userId, plan.id, today, getTrueMaxes(userId));
+  });
   return getProgramState(userId, plan.id);
 }
 
@@ -329,11 +381,13 @@ export function approveReview(userId, plan, decisions, today) {
 export function decideMid(userId, plan, decisions, today) {
   const state = getProgramState(userId, plan.id);
   if (!state?.mid) return { error: 'Nincs függő javaslat.' };
-  if (decisions) {
-    for (const { exercise, tm } of decided(state.mid, decisions))
-      addTrainingMax(userId, exercise, tm, today, 'rule');
-  }
-  setProgramMid(userId, plan.id, null);
+  immediateTransaction(() => {
+    if (decisions) {
+      for (const { exercise, tm } of decided(state.mid, decisions))
+        addTrainingMax(userId, exercise, tm, today, 'rule');
+    }
+    setProgramMid(userId, plan.id, null);
+  });
   return getProgramState(userId, plan.id);
 }
 

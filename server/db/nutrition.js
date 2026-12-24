@@ -58,10 +58,10 @@ function scaleMacros(base, grams, baseGrams = 100) {
 export function getRecentFoods(userId, limit = 8) {
   const rows = db
     .prepare(
-      `SELECT name, grams FROM nutrition_log n
-        WHERE user_id = ?
-          AND id = (SELECT MAX(id) FROM nutrition_log m
-                     WHERE m.user_id = n.user_id AND m.name = n.name)
+      /* Nevenként egyszer csoportosít. Soronként külön MAX(id)-t keresve
+         háromévnyi naplónál 3,5 másodpercig állt miatta az egész szerver. */
+      `SELECT name, grams FROM nutrition_log
+        WHERE id IN (SELECT MAX(id) FROM nutrition_log WHERE user_id = ? GROUP BY name)
         ORDER BY id DESC
         LIMIT ?`,
     )

@@ -20,6 +20,7 @@ globalThis.fetch = (url, init = {}) =>
       puts.push({
         ok: () => resolve(Response.json({})),
         fail: () => resolve(Response.json({ error: 'hiba' }, { status: 500 })),
+        stale: () => resolve(Response.json({ error: 'már lezártad' }, { status: 409 })),
       });
       return;
     }
@@ -73,4 +74,18 @@ test('cancel közben futó PUT → a cancel ígérete a mentés lezárultakor te
 test('futó mentés nélkül a cancel ígérete azonnal teljesül', async () => {
   const autosave = createDraftAutosave({ buildBody });
   await autosave.cancel();
+});
+
+test('409: a máshol lezárt programnapot nem próbálja újra menteni', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  puts.length = 0;
+  edits += 1;
+  const autosave = createDraftAutosave({ buildBody });
+  autosave.schedule();
+  t.mock.timers.tick(600);
+  puts[0].stale();
+  await flushMicrotasks();
+  t.mock.timers.tick(60_000);
+  await flushMicrotasks();
+  assert.equal(puts.length, 1);
 });

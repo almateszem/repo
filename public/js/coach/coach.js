@@ -3,7 +3,7 @@
 import { api } from '../shared/api.js';
 import { $, $$, withBusy } from '../shared/dom.js';
 import { formatNumber } from '../shared/format.js';
-import { shared } from '../shared/page-hooks.js';
+import { hooks, shared } from '../shared/page-hooks.js';
 import { prefs } from '../shared/prefs.js';
 import { showToast } from '../shared/toast.js';
 import { animateCoachRatings, navigate, refreshNavRing } from '../app/router.js';
@@ -679,6 +679,7 @@ async function setupCoachPage(athleteDetail, confirmAction) {
               showToast(`„${plan.name}” mostantól az aktív terved`);
               // A Tervek oldal listája ettől elavult — frissen húzzuk le
               await renderPlans();
+              await hooks.activePlanChanged?.().catch(console.error);
             } else {
               await api.declinePlanOffer(offerId);
             }

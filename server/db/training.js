@@ -9,7 +9,7 @@ import { dayEntry, dayWorkoutName, workoutDays } from '../plan-week.js';
 import { bestCompletedSet, calculateEpley1RM } from '../records.js';
 import { getWeightLog, weightForDate } from './body.js';
 import { toIso } from './coaching.js';
-import { db, transaction } from './connection.js';
+import { db, immediateTransaction, transaction } from './connection.js';
 
 /** Az edzések a rekord-csempék kiindulópontjához: DÁTUM szerint (azon belül
     rögzítési sorrendben), a mentéskori PR-szabállyal (pr_rule) együtt. A
@@ -585,6 +585,23 @@ export function clearWorkoutDraft(userId) {
   db.prepare('DELETE FROM workout_draft WHERE user_id = ?').run(userId);
 }
 
+/** Tervváltásnál a régi terv piszkozatának elengedése. Pipa nélkül törlődik:
+    különben az Edzés oldal a régi napot mutatná az új terv helyett. Megkezdett
+    edzést nem dobunk el; a program napjából szabad edzés lesz (`detach`), mert
+    a program már nem számolja. Javításra visszanyitott edzéshez nem nyúl. */
+export function releasePlanDraft(userId, planId, { detach = false } = {}) {
+  const draft = getWorkoutDraft(userId);
+  if (!draft || draft.planId !== planId || draft.workoutId !== null) return;
+  if (!hasDoneSet(draft.exercises)) clearWorkoutDraft(userId);
+  else if (detach) {
+    db.prepare('UPDATE workout_draft SET plan_id = NULL WHERE user_id = ?').run(userId);
+  }
+}
+
+/** Van-e már teljesített szett a gyakorlatok között. */
+export const hasDoneSet = (exercises) =>
+  exercises.some((exercise) => (exercise.sets ?? []).some((set) => set.done));
+
 /* Ennyi másodpercen belül számít ugyanaz a mentés ISMÉTLÉSNEK (ld. lent). Két
    percnél a hálózati újrapróbálás és a „mindkét fülön rányomtam" is bőven
    belefér, egy szándékosan megismételt edzés viszont soha. */
@@ -606,8 +623,7 @@ export function addWorkout(userId, name, date, exercises, planId = null) {
      beszúrás ELŐTT írjuk — ha a beszúrás utána elbukna, tranzakció nélkül egy
      fantom csúcs maradna, ami mögött nincs edzés, és ami elzárná a következő
      valódi PR-t. */
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  return immediateTransaction(() => {
     const saved = insertWorkoutOnce(userId, name, date, exercises, planId);
     /* A piszkozat törlése. Eddig csak a kliens takarította el (DELETE
        /api/workout-draft, külön kérés) — ha az elmaradt (bezárt fül,
@@ -618,26 +634,14 @@ export function addWorkout(userId, name, date, exercises, planId = null) {
        A DUPLIKÁTUM-ágon is: két fülön az egyik befejezi az edzést, a másik
        közben még piszkozatot ment, majd ugyanazt az edzést küldi — a lezárt
        edzés különben „folyamatban lévőként" jönne vissza. */
-    db.prepare('DELETE FROM workout_draft WHERE user_id = ?').run(userId);
-    db.exec('COMMIT');
+    clearWorkoutDraft(userId);
     return saved;
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 }
 
-/* Az addWorkout tranzakción belüli része: a meglévő sor (ismétlésnél) vagy a
-   frissen beszúrt edzés. Önmagában NEM hívható — a tranzakciót a hívó nyitja. */
-function insertWorkoutOnce(userId, name, date, exercises, planId) {
-  /* IDEMPOTENCIA. A mentésnek nincs kliens-oldali kulcsa, és a felület sem
-     tiltja le a gombot elég korán: két fülön (vagy egy hálózati
-     újrapróbáláskor) ugyanaz az edzés kétszer jött be. A duplikátum nem csak
-     a listában látszik — torzítja a volument, a sorozatot, az edzői kártyát,
-     és a PR-maximumot is, amit lentebb írunk.
-     Ezért a KERESÉS ELÖL ÁLL: a PR-feldolgozás előtt, mert annak már van
-     mellékhatása (updateExerciseMax). Találat esetén a MEGLÉVŐ sort adjuk
-     vissza — a kliens ugyanazt kapja, mintha most mentett volna. */
+/** Ugyanennek a mentésnek a már bent lévő sora (megszakadt válasz utáni
+    ismétlés, dupla kattintás), vagy null. */
+export function findRepeatedWorkout(userId, name, date, exercises, planId) {
   const wanted = workoutFingerprint(exercises);
   const recent = db
     .prepare(
@@ -653,6 +657,22 @@ function insertWorkoutOnce(userId, name, date, exercises, planId) {
     if (workoutFingerprint(stored) !== wanted) continue;
     return getWorkout(userId, row.id);
   }
+  return null;
+}
+
+/* Az addWorkout tranzakción belüli része: a meglévő sor (ismétlésnél) vagy a
+   frissen beszúrt edzés. Önmagában NEM hívható — a tranzakciót a hívó nyitja. */
+function insertWorkoutOnce(userId, name, date, exercises, planId) {
+  /* IDEMPOTENCIA. A mentésnek nincs kliens-oldali kulcsa, és a felület sem
+     tiltja le a gombot elég korán: két fülön (vagy egy hálózati
+     újrapróbáláskor) ugyanaz az edzés kétszer jött be. A duplikátum nem csak
+     a listában látszik — torzítja a volument, a sorozatot, az edzői kártyát,
+     és a PR-maximumot is, amit lentebb írunk.
+     Ezért a KERESÉS ELÖL ÁLL: a PR-feldolgozás előtt, mert annak már van
+     mellékhatása (updateExerciseMax). Találat esetén a MEGLÉVŐ sort adjuk
+     vissza — a kliens ugyanazt kapja, mintha most mentett volna. */
+  const repeated = findRepeatedWorkout(userId, name, date, exercises, planId);
+  if (repeated) return repeated;
 
   // PR-eket számítunk az Epley-képlettel: 1RM = weight × (1 + reps/30)
   // Ha egy gyakorlatban van teljesített szett, és az 1RM nagyobb mint az eddigi maximum,
@@ -839,8 +859,7 @@ export function updateWorkout(userId, id, name, exercises) {
     Ha az AKTÍV tervet törli, a legújabb megmaradt veszi át a helyét — mint az
     addPlan-nél: aki tervet használ, ne maradjon némán aktív terv nélkül. */
 export function deletePlan(userId, id, today) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  return immediateTransaction(() => {
     const wasActive = getActivePlan(userId)?.id === Number(id);
     const deleted =
       db.prepare('DELETE FROM plans WHERE id = ? AND user_id = ?').run(id, userId).changes > 0;
@@ -854,12 +873,8 @@ export function deletePlan(userId, id, today) {
                      ORDER BY id DESC LIMIT 1)`,
       ).run(today ?? null, userId);
     }
-    db.exec('COMMIT');
     return deleted;
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 }
 
 /** Edzésterv mentése (a hét: plan-week.js alak); visszaadja a létrejött tervet.

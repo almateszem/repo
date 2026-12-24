@@ -77,6 +77,9 @@ function createContentLoader({
     const wasProgramDay = editing.source === 'program';
     /* A programnap piszkozata (a szerver a program helyzetével adja vissza)
        ugyanúgy programnap: a befejezés után jön a következő nap. */
+    editing.programStep = template?.program
+      ? { cycle: template.program.cycle, pos: template.program.pos }
+      : null;
     editing.source =
       template?.source === 'draft' && template.program ? 'program' : (template?.source ?? null);
     // A jóváhagyásra váró TM-javaslatnak nincs edzése: a kártya áll helyette
@@ -119,6 +122,7 @@ function createContentLoader({
 
     editing.planId = workout.planId ?? null;
     editing.source = null;
+    editing.programStep = null;
     editing.workoutId = workout.id;
     editing.date = workout.date;
     clearNameError();
@@ -147,6 +151,7 @@ function createContentLoader({
 
     editing.planId = plan.id ?? null;
     editing.source = null;
+    editing.programStep = null;
     // A terv betöltése ÚJ edzést kezd: ha épp egy régit javítottunk, az a
     // szál itt lezárul — különben a terv tartalma írná felül a mentett edzést.
     editing.workoutId = null;
@@ -221,6 +226,8 @@ function createPlanUndo({
     planId: editing.planId,
     workoutId: editing.workoutId,
     date: editing.date,
+    source: editing.source,
+    programStep: editing.programStep,
     start: prefs.get(WORKOUT_START_KEY),
   });
 
@@ -258,6 +265,9 @@ function createPlanUndo({
         workoutId: snapshot.workoutId,
       });
       editing.date = snapshot.date;
+      // A programnap programnap marad: a befejezése léptet
+      editing.source = snapshot.source;
+      editing.programStep = snapshot.programStep;
       syncEditingState();
       syncEmpty();
       prefs.set(WORKOUT_START_KEY, snapshot.start ?? null);
