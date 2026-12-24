@@ -6,7 +6,7 @@
  * napló kiürítése és a lezárás utáni frissítések a setupWorkout-éi, innen
  * csak hívódnak (bindFinish).
  */
-import { api } from '../shared/api.js';
+import { api, clientDate } from '../shared/api.js';
 import { $ } from '../shared/dom.js';
 import { hooks } from '../shared/page-hooks.js';
 import { prefs } from '../shared/prefs.js';
@@ -154,9 +154,12 @@ export function bindFinish({
       /* Blokkos program: a haladás az elvégzett edzéshez igazodik — a
          következő programnap (vagy egy szabály javaslata) azonnal betöltődik.
          Szabad edzés után is: a program mai napja még hátravan. Heti tervnél
-         nem — ott ugyanaz, az épp befejezett nap jönne vissza. */
+         csak a tegnapról áthozott edzés után: a mai nap ott még hátravan. */
       await refreshAfterSave(() =>
-        hooks.reloadWorkoutTemplate?.({ afterFinish: fromProgram, programOnly: !fromProgram }),
+        hooks.reloadWorkoutTemplate?.({
+          afterFinish: fromProgram,
+          programOnly: !fromProgram && saved.date === clientDate(),
+        }),
       );
     } catch (err) {
       console.error(err);

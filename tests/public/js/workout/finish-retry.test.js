@@ -9,18 +9,22 @@ import { elementFor, installFakeDom } from '../fake-dom.js';
 
 installFakeDom();
 globalThis.location ??= { hash: '' };
+globalThis.window.scrollTo = () => {};
 console.error = () => {};
 elementFor('[data-list="history"]').insertBefore = () => {};
 elementFor('[data-list="history"] [data-workout-id="5"]').replaceWith = () => {};
 
 let offline = false;
+let savedDate = '2020.01.01';
 const sent = [];
 globalThis.fetch = async (url, init = {}) => {
   if (offline) throw new TypeError('Failed to fetch');
   if (init.method === 'POST' && url === '/api/workouts') sent.push(JSON.parse(init.body));
-  return Response.json({ id: 5, name: 'Láb', date: '2026.12.24', exercises: [] });
+  return Response.json({ id: 5, name: 'Láb', date: savedDate, exercises: [] });
 };
 
+const { hooks } = await import('../../../../public/js/shared/page-hooks.js');
+const { clientDate } = await import('../../../../public/js/shared/api.js');
 const { bindFinish } = await import('../../../../public/js/workout/finish.js');
 const editing = { workoutId: null, planId: null, source: null, programStep: null, date: '' };
 const list = elementFor('#proba-lista');
@@ -69,4 +73,13 @@ test('egy régi edzés javításának hibája nem hagy jelet', async () => {
   await finish('Láb');
   assert.equal(editing.workoutId, null, 'a javítás sikerült');
   assert.equal(await finish('Láb'), null);
+});
+
+test('tegnapi edzés befejezése után a mai terv is betöltődik, maiénál nem', async () => {
+  const reloads = [];
+  hooks.reloadWorkoutTemplate = async (options) => reloads.push(options.programOnly);
+  await finish('Tegnapi');
+  savedDate = clientDate();
+  await finish('Mai');
+  assert.deepEqual(reloads, [false, true]);
 });

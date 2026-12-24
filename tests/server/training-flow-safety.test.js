@@ -369,3 +369,66 @@ test('a tárolt piszkozat napváltás után is lekérhető', async () => {
   assert.equal(json.name, 'Esti');
   assert.equal(json.exercises[0].sets[0].weight, '77');
 });
+
+const daysAhead = (n) => ({
+  'X-Client-Date': new Date(Date.now() + n * 86_400_000)
+    .toLocaleDateString('sv')
+    .replaceAll('-', '.'),
+});
+/** Heti terv, az első napja félig kipipálva — vissza: a félkész törzs. */
+async function halfWeekly(api) {
+  await api('POST', '/api/plans', weekly());
+  const fresh = await template(api);
+  const half = finished(fresh, '7');
+  half.exercises[0].sets.push({ reps: '8', weight: '60', done: false });
+  await api('PUT', '/api/workout-draft', half);
+  return half;
+}
+
+test('tegnap megkezdett heti edzés: előbb az jön, a befejezése után a mai terv', async () => {
+  const api = await user();
+  const half = await halfWeekly(api);
+  const next = await template(api, tomorrow());
+  assert.equal(next.source, 'draft');
+  assert.equal(next.carried, true);
+  assert.deepEqual(
+    next.exercises[0].sets.map((set) => set.done),
+    [true, false],
+  );
+
+  // A mai folytatás (automatikus mentés) után is a tegnapi edzés marad
+  half.exercises[0].sets[1].done = true;
+  await api('PUT', '/api/workout-draft', half, tomorrow());
+  assert.equal((await template(api, tomorrow())).carried, true);
+
+  const saved = await api('POST', '/api/workouts', half, tomorrow());
+  assert.equal(saved.json.date, daysAhead(0)['X-Client-Date'], 'a tegnapi napra kerül');
+  const today = await template(api, tomorrow());
+  assert.equal(today.source, 'plan');
+  assert.equal(today.done, false, 'a mai terv még hátravan');
+
+  // Ugyanaz a mentés másik lapról sem lesz második edzés
+  const again = await api('POST', '/api/workouts', half, tomorrow());
+  assert.equal(again.json.id, saved.json.id);
+  assert.equal(await logged(api), 1);
+});
+
+test('tegnapi szabad edzés pipával: heti terv mellett sem vész el', async () => {
+  const api = await user();
+  await api('POST', '/api/plans', weekly());
+  const free = { name: 'Szabad', exercises: finished(await template(api)).exercises };
+  await api('PUT', '/api/workout-draft', free);
+  assert.equal((await template(api, tomorrow())).name, 'Szabad');
+});
+
+test('tegnapi heti piszkozat pipa nélkül: a mai terv jön, és mai edzés lesz belőle', async () => {
+  const api = await user();
+  await api('POST', '/api/plans', weekly());
+  const fresh = await template(api);
+  await api('PUT', '/api/workout-draft', { ...finished(fresh), exercises: fresh.exercises });
+  const next = await template(api, tomorrow());
+  assert.equal(next.source, 'plan');
+  await api('PUT', '/api/workout-draft', finished(next), tomorrow());
+  const saved = await api('POST', '/api/workouts', finished(next), tomorrow());
+  assert.equal(saved.json.date, tomorrow()['X-Client-Date']);
+});

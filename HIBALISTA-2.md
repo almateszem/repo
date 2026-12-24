@@ -2,8 +2,8 @@
 
 - **Kezdve:** 2026-12-24, az `Engine-javitás` ágon (`5a12ac4` + a mentetlen módosítások)
 - **Terv:** `docs/superpowers/plans/2026-12-24-hibakereses.md`
-- **Állás:** kész (2026-12-24). 27 hiba javítva (6 súlyos, 12 közepes, 9 kicsi), 2 döntésre vár, 5 kisebb gyanú elhalasztva.
-- **Záró ellenőrzés:** 1161 teszt zöld, lint tiszta, `npm audit` 0 találat, a felhasználói utak friss másolaton végigjárva; a `demo.db` és a `podium.db` változatlan.
+- **Állás:** kész (2026-12-24). 28 hiba javítva (7 súlyos, 12 közepes, 9 kicsi), 1 döntésre vár, 5 kisebb gyanú elhalasztva.
+- **Záró ellenőrzés:** 1165 teszt zöld, lint tiszta, `npm audit` 0 találat, a felhasználói utak friss másolaton végigjárva; a `demo.db` és a `podium.db` változatlan.
 
 **Jelölések:** `[ ]` nyitott · `[x]` kész. **SÚLYOS** – rossz adat, adatvesztés, idegen adat · **KÖZEPES** – zavaró, de megkerülhető · **KICSI** – szépséghiba. Csak reprodukált hiba kap `H` azonosítót.
 
@@ -56,6 +56,14 @@
 
 - A H4 javításának mellékhatása. Egy azonos délelőtti edzés mellett az estit mentettnek mutatta, pedig nem került be; éjfélen át viszont nem ismerte fel az ismétlést.
 - **Javítás:** a jel csak ugyanarra az edzésre érvényes, és az első kísérlet idejétől keres. **Teszt:** `finish-retry.test.js`, `training-flow-safety.test.js`.
+
+### - [x] H5 — A tegnap megkezdett, be nem fejezett heti edzést ma felülírta a mai terv
+
+`server/services/session-plan.js` (`carriedDraft`, `workoutDate`), `public/js/workout/finish.js`, `loading.js`
+
+- **Lépések:** heti terv, kipipált szettek, a befejezés elmarad; másnap a mai nap töltődött be, és az első mentés felülírta a tegnapit.
+- **Döntés (2026-12-24):** előbb a tegnapi edzés jön vissza, a mai terv a befejezése után.
+- **Javítás:** aktív heti terv mellett a tegnapi, kipipált piszkozat marad (szabad edzés is), és a TEGNAPI napra kerül a naplóba — különben a mai terv késznek látszana. Az éjfélen átnyúló edzésre ugyanez áll. Tegnapinál régebbi piszkozatra nem vonatkozik. **Teszt:** `training-flow-safety.test.js`, `finish-retry.test.js`.
 
 ## Közepes
 
@@ -194,14 +202,6 @@
 - Most hibaüzenet jön. **Teszt:** `number-field.test.js`.
 
 ## Döntésre vár
-
-### - [ ] H5 — A tegnap megkezdett, be nem fejezett heti edzést ma felülírja a mai terv (SÚLYOS)
-
-`server/services/session-plan.js` (`workoutTemplate`)
-
-- **Lépések:** heti terv, kipipált szettek, a befejezés elmarad; másnap megnyitva a mai nap töltődik be. A tegnapi pipák nem látszanak, és az első mai mentés véglegesen felülírja őket. A blokkos program napja ugyanilyenkor megmarad.
-- **Miért döntés:** a mostani viselkedés le van írva a kódban („éjfél után a mai terv automatikusan betöltődik”).
-- **Javaslat:** ha tegnapról van kipipált szett, az Edzés oldal azt mutassa, a programnapéval azonos módon; a mai terv a befejezés után jöjjön.
 
 ### - [ ] H21 — Az adat-exportból több saját adat kimarad (KICSI)
 

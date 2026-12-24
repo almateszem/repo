@@ -643,29 +643,16 @@ export function addWorkout(userId, name, date, exercises, planId = null) {
     ismétlés, dupla kattintás), vagy null. A `retryAge` a kliens jelzése, hogy
     egy válasz nélkül maradt mentést ismétel: ennyi másodperce volt az első
     kísérlet. Ott addig nyúlik vissza a keresés, éjfélen át is — egy korábbi,
-    szándékosan megismételt azonos edzés viszont nem számít. */
-export function findRepeatedWorkout(
-  userId,
-  name,
-  date,
-  exercises,
-  planId,
-  { retryAge = null } = {},
-) {
+    szándékosan megismételt azonos edzés viszont nem számít. A mentés ideje
+    dönt, nem az edzés napja: a tegnapról áthozott edzés sora tegnapi. */
+export function findRepeatedWorkout(userId, name, exercises, planId, { retryAge = null } = {}) {
   const wanted = workoutFingerprint(exercises);
   const recent = db
     .prepare(
       `SELECT id, exercises, plan_id FROM workouts
-       WHERE user_id = ? AND (? OR date = ?) AND name = ?
-         AND created_at > datetime('now', ?)`,
+       WHERE user_id = ? AND name = ? AND created_at > datetime('now', ?)`,
     )
-    .all(
-      userId,
-      retryAge === null ? 0 : 1,
-      date,
-      name,
-      `-${DUPLICATE_WINDOW_SECONDS + (retryAge ?? 0)} seconds`,
-    );
+    .all(userId, name, `-${DUPLICATE_WINDOW_SECONDS + (retryAge ?? 0)} seconds`);
 
   for (const row of recent) {
     const stored = JSON.parse(row.exercises);
@@ -687,7 +674,7 @@ function insertWorkoutOnce(userId, name, date, exercises, planId) {
      Ezért a KERESÉS ELÖL ÁLL: a PR-feldolgozás előtt, mert annak már van
      mellékhatása (updateExerciseMax). Találat esetén a MEGLÉVŐ sort adjuk
      vissza — a kliens ugyanazt kapja, mintha most mentett volna. */
-  const repeated = findRepeatedWorkout(userId, name, date, exercises, planId);
+  const repeated = findRepeatedWorkout(userId, name, exercises, planId);
   if (repeated) return repeated;
 
   // PR-eket számítunk az Epley-képlettel: 1RM = weight × (1 + reps/30)

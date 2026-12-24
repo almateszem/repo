@@ -74,6 +74,7 @@ import {
   adviceFor,
   applySessionAdvice,
   belongsToPlan,
+  workoutDate,
   readinessReport,
   trainingStreak,
   workoutTemplate,
@@ -806,7 +807,8 @@ export function register(app, { catalogSearch }) {
     res.json(updated);
   });
 
-  /** Edzés mentése. Törzs: { name, exercises }. A dátumot a szerver adja. */
+  /** Edzés mentése. Törzs: { name, exercises }. A dátumot a szerver adja
+      (a tegnapról áthozott edzés tegnapi — workoutDate). */
   app.post('/api/workouts', (req, res) => {
     const workout = parseWorkoutBody(req.body);
     if (workout.error) return res.status(400).json({ error: workout.error });
@@ -820,8 +822,12 @@ export function register(app, { catalogSearch }) {
       const planId = programPlanId(userId, parseRowId(req.body?.planId), step);
       /* A már bent lévő mentés ismétlése (elveszett válasz) akkor is siker, ha
          a program azóta továbblépett. */
-      const args = [userId, workout.name, req.today, workout.exercises, planId];
-      const repeated = findRepeatedWorkout(...args, { retryAge });
+      const { exercises } = workout;
+      const date = workoutDate(userId, req.today, { planId, exercises });
+      const args = [userId, workout.name, date, exercises, planId];
+      const repeated = findRepeatedWorkout(userId, workout.name, exercises, planId, {
+        retryAge,
+      });
       if (!repeated) {
         /* Nyitott program-javaslat mellett a programnap nem menthető (a felület
            a piszkozatot megtartja, és a javaslat-kártyát mutatja) — ld. ott. */
@@ -991,16 +997,9 @@ export function register(app, { catalogSearch }) {
     const planId = programPlanId(req.user.id, parseRowId(req.body?.planId), step);
     const stale = programStepBlock(req.user.id, planId, step);
     if (stale) return res.status(409).json({ error: stale });
-    res.json(
-      saveWorkoutDraft(
-        req.user.id,
-        name,
-        exercises,
-        req.today,
-        planId,
-        parseRowId(req.body?.workoutId),
-      ),
-    );
+    const workoutId = parseRowId(req.body?.workoutId);
+    const date = workoutDate(req.user.id, req.today, { planId, workoutId, exercises });
+    res.json(saveWorkoutDraft(req.user.id, name, exercises, date, planId, workoutId));
   });
 
   /** A piszkozat törlése — az edzés lezárása után hívja a kliens. Így ugyanaznap

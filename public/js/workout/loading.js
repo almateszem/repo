@@ -100,6 +100,9 @@ function createContentLoader({
     editing.planId = template.planId ?? null;
     editing.workoutId = template.workoutId ?? null;
     fillExercises(template.name, template.exercises);
+    if (template.carried) {
+      showToast('A tegnapi, be nem fejezett edzésed — a befejezése után jön a mai terv');
+    }
     if (template.source === 'plan') showToast(`Mai terv betöltve: ${template.name}`);
     if (template.source === 'program') {
       showToast(`${afterFinish ? 'Következő' : 'Mai'} programnap: ${template.name}`);

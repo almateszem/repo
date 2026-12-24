@@ -39,13 +39,35 @@ export function belongsToPlan(entry, plan) {
   return entry.planId != null ? entry.planId === plan.id : entry.name === plan.name;
 }
 
+/** A TEGNAP megkezdett (kipipált), be nem fejezett új edzés piszkozata, ha
+    heti terv aktív — különben null. Ez a mai terv elé kerül, és a saját napján
+    marad: a mai terv csak a befejezése után jön, és addig nem számít késznek.
+    A blokkos program napja nem naptári nap, arra a workoutTemplate külön
+    szabálya áll. */
+function carriedDraft(userId, today) {
+  const draft = getWorkoutDraft(userId);
+  if (!draft || draft.workoutId !== null || draft.date !== shiftDate(today, -1)) return null;
+  const plan = getActivePlan(userId);
+  return plan && plan.kind !== 'program' && hasDoneSet(draft.exercises) ? draft : null;
+}
+
+/** Melyik naphoz tartozik a mentett napló: a tegnapról áthozott edzés
+    folytatása tegnapi, minden más mai. */
+export function workoutDate(userId, today, { planId, workoutId = null, exercises }) {
+  const carried = carriedDraft(userId, today);
+  const continues =
+    carried && workoutId === null && carried.planId === planId && hasDoneSet(exercises);
+  return continues ? carried.date : today;
+}
+
 /** Az Edzés oldal induló tartalma, prioritás szerint: aznapi piszkozat →
     a mai hétnapra ütemezett terv → korábbi (nem mai) piszkozat → null
     (ilyenkor a kliens üres edzésnaplót mutat). Így éjfél után a napra
     beállított terv automatikusan az edzésnaplóba töltődik, de egy megkezdett
     mai edzést sosem ír felül. A dashboard edzésneve is ebből jön.
 
-    Két kivétel: a gyakorlat nélküli piszkozat (kiürített napló) nem előzi meg
+    Három kivétel: a tegnap megkezdett edzés heti tervnél is megmarad, amíg
+    be nem fejezik (carriedDraft); a gyakorlat nélküli piszkozat (kiürített napló) nem előzi meg
     a mai tervet, és az aktív program TEGNAP félbehagyott, kipipált napja
     megmarad — a program napja nem naptári nap, éjfélkor nem jár le. */
 export function workoutTemplate(userId, today) {
@@ -59,6 +81,9 @@ export function workoutTemplate(userId, today) {
     planId: draft.planId,
     workoutId: draft.workoutId,
   });
+
+  const carried = carriedDraft(userId, today);
+  if (carried) return { ...fromDraft(carried), carried: true };
 
   const draft = getWorkoutDraft(userId);
   const activePlan = getActivePlan(userId);
