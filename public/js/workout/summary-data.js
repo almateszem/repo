@@ -8,19 +8,20 @@
 import { $, $$ } from '../shared/dom.js';
 import { prefs } from '../shared/prefs.js';
 
-/** Az edzés kezdetének rögzítése (prefs): az aznapi első szett-pipa indítja.
-    Terv-betöltéskor nullázódik — onnan új edzés számít. */
-export const WORKOUT_START_KEY = 'workoutStart';
-
-export const markWorkoutStarted = () => {
-  const day = new Date().toDateString();
-  const start = prefs.get(WORKOUT_START_KEY, null);
-  if (!start || start.day !== day) prefs.set(WORKOUT_START_KEY, { day, ts: Date.now() });
-};
-
 /** Egy edzés reális felső határa — ennél régebbi kezdés elfelejtett
     (nem lezárt) edzésre utal, nem a mostanira. */
 const MAX_WORKOUT_HOURS = 8;
+
+/** Az edzés kezdetének rögzítése (prefs): az első szett-pipa indítja.
+    Terv-betöltéskor nullázódik — onnan új edzés számít. Nem a naptári nap
+    dönt: az éjfél utáni pipa ugyanannak az edzésnek a része. */
+export const WORKOUT_START_KEY = 'workoutStart';
+
+export const markWorkoutStarted = () => {
+  const start = prefs.get(WORKOUT_START_KEY, null);
+  if (!start || Date.now() - start.ts > MAX_WORKOUT_HOURS * 3_600_000)
+    prefs.set(WORKOUT_START_KEY, { ts: Date.now() });
+};
 
 /** Az edzés kezdete óta eltelt percek. A kezdés időbélyegéből számol, nem a
     naptári napból: így az éjfélen átnyúló edzés is a valós hosszát mutatja

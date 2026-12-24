@@ -104,6 +104,12 @@
 - **Lépések:** nyitott ablaknál az „1” billentyű vagy a vissza gomb. **Kapott:** az oldal átváltott az ablak mögött, az ablak ottmaradt; Escape az aktiválásnál nem működött.
 - **Javítás:** a többi ablakkal egyforma viselkedés. **Teszt:** `program-overlays.test.js`.
 
+### - [x] H23 — Sikeres mentés után hibaüzenet, ha közben megszakadt a net
+
+`public/js/workout/finish.js`, `history.js`, `public/js/profile/profile.js`
+
+- **Lépések:** edzés befejezése (vagy törlése, erőfelmérés mentése), és a mentés UTÁNI frissítés már nem ér el a szerverhez. **Kapott:** „nem sikerült”, összegző nélkül, pedig az edzés már a naplóban volt. **Javítás:** a mentés sikere külön dől el. **Teszt:** `after-save-errors.test.js`, `assessment-saved.test.js`.
+
 ## Kicsi
 
 ### - [x] H9 — A kiírt „@név” alakkal nem lehet meghívni
@@ -142,6 +148,18 @@
 
 - **Teszt:** `settings-feedback.test.js`.
 
+### - [x] H22 — Net nélkül a „Korábbi edzések” gombjai némán nem csináltak semmit
+
+`public/js/workout/history.js`
+
+- A „Javítás” és a „✕” most hibaüzenetet ad. **Teszt:** `after-save-errors.test.js`.
+
+### - [x] H24 — Az éjfélen átnyúló edzés hossza lerövidült
+
+`public/js/workout/summary-data.js`
+
+- Az éjfél utáni első pipa újraindította az órát. Most csak a 8 óránál régebbi, elfelejtett kezdés indul újra. **Teszt:** `after-save-errors.test.js`.
+
 ## Döntésre vár
 
 ### - [ ] H5 — A tegnap megkezdett, be nem fejezett heti edzést ma felülírja a mai terv (SÚLYOS)
@@ -159,4 +177,6 @@
 - Nincs benne: testméretek, víznapló, üzenetek és megjegyzések, saját cél, TM-ek és a program állása; a check-inekből csak az utolsó 1000. Benne van viszont a teljes étel- és gyakorlatlista, ami nem saját adat.
 - **Miért döntés:** bővítés, nem elromlott működés. **Javaslat:** a hiányzó saját adatok kerüljenek bele, a közös listák maradjanak ki.
 
-## Gyanúk (még nincs kipróbálva)
+## Gyanúk
+
+Nincs nyitott gyanú: mindegyik ki lett próbálva. A készenléti motor határértékei (fájdalom 0/6/7/10, alvás 2–6 óra, hiányzó check-in, csak egy kitöltött válasz) rendben vannak.

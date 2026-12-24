@@ -12,7 +12,12 @@ import { hooks } from '../shared/page-hooks.js';
 import { prefs } from '../shared/prefs.js';
 import { showToast } from '../shared/toast.js';
 import { navigate } from '../app/router.js';
-import { historyEntryEl, syncHistoryEmpty, workoutHistoryEntry } from './history.js';
+import {
+  historyEntryEl,
+  refreshAfterSave,
+  syncHistoryEmpty,
+  workoutHistoryEntry,
+} from './history.js';
 import { setLastSummary, summarizeWorkout } from './summary-data.js';
 
 /** Volt-e olyan befejezés, amelyre nem jött válasz. A szerver ilyenkor már
@@ -56,8 +61,8 @@ export function bindFinish({
     row?.replaceWith(historyEntryEl(workoutHistoryEntry(updated)));
 
     await clearEditor();
-    await refreshAfterWorkoutChange();
-    await hooks.reloadWorkoutTemplate?.({ programOnly: true });
+    await refreshAfterSave(refreshAfterWorkoutChange);
+    await refreshAfterSave(() => hooks.reloadWorkoutTemplate?.({ programOnly: true }));
     showToast('Az edzés módosításai mentve');
   };
 
@@ -134,17 +139,16 @@ export function bindFinish({
       const history = $('[data-list="history"]');
       history.insertBefore(historyEntryEl(workoutHistoryEntry(saved)), history.firstChild);
       syncHistoryEmpty();
-      await refreshAfterWorkoutChange();
+      await refreshAfterSave(refreshAfterWorkoutChange);
       showToast('Edzés befejezve és naplózva');
       navigate('summary');
       /* Blokkos program: a haladás az elvégzett edzéshez igazodik — a
          következő programnap (vagy egy szabály javaslata) azonnal betöltődik.
          Szabad edzés után is: a program mai napja még hátravan. Heti tervnél
          nem — ott ugyanaz, az épp befejezett nap jönne vissza. */
-      await hooks.reloadWorkoutTemplate?.({
-        afterFinish: fromProgram,
-        programOnly: !fromProgram,
-      });
+      await refreshAfterSave(() =>
+        hooks.reloadWorkoutTemplate?.({ afterFinish: fromProgram, programOnly: !fromProgram }),
+      );
     } catch (err) {
       console.error(err);
       if (err.code === 'network' || err.status >= 502) prefs.set(LOST_FINISH_KEY, true);

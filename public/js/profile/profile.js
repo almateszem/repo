@@ -290,7 +290,11 @@ async function setupProfile() {
         },
       ]);
       assessForm.reset();
-      renderAssessment(await api.getStrengthAssessment());
+      // A mentés már sikerült: a lista frissítésének hibája nem mentési hiba
+      api
+        .getStrengthAssessment()
+        .then(renderAssessment)
+        .catch((err) => console.error('A felmérések nem frissültek:', err));
       // A készenléti riport azonnal változik: innentől van mit ajánlani.
       hooks.refreshRecovery?.().catch((err) => console.error('Regeneráció frissítési hiba:', err));
       showToast(

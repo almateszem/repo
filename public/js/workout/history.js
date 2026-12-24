@@ -22,6 +22,16 @@ import { formatNumber } from '../shared/format.js';
  * kirajzolás lent, a „Korábbi edzések" és a „Rekordok" szakaszban.
  */
 
+/** A már elmentett változás utáni frissítés. A hibája csak a konzolra megy: a
+    mentés sikerült, a „nem sikerült menteni" üzenet újra elvégeztetné. */
+const refreshAfterSave = async (task) => {
+  try {
+    await task();
+  } catch (err) {
+    console.error('Frissítési hiba a mentés után:', err);
+  }
+};
+
 async function renderPrs() {
   paintPrs(await api.getPrs());
 }
@@ -53,7 +63,14 @@ function bindHistoryActions({
        lista is kell (a sorban csak a szett-szám látszik), és így egyben
        friss is — ha az edzést közben egy másik lapon törölték, azt itt
        tudjuk meg, nem a mentésnél. */
-    const workout = (await api.getWorkouts()).find((entry) => entry.id === id);
+    let workout;
+    try {
+      workout = (await api.getWorkouts()).find((entry) => entry.id === id);
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || 'Nem sikerült betölteni az edzést', 'error');
+      return;
+    }
     if (!workout) {
       row.remove();
       syncHistoryEmpty();
@@ -88,7 +105,7 @@ function bindHistoryActions({
         syncEditingState();
         autosave();
       }
-      await refreshAfterWorkoutChange();
+      await refreshAfterSave(refreshAfterWorkoutChange);
       showToast('Edzés törölve');
     } catch (err) {
       console.error(err);
@@ -224,6 +241,7 @@ function paintPrs(prs) {
 export {
   bindHistoryActions,
   historyEntryEl,
+  refreshAfterSave,
   renderPrs,
   renderWorkout,
   syncHistoryEmpty,
