@@ -2,6 +2,7 @@
 
 import { api } from '../shared/api.js';
 import { onDayChange, startDayWatcher } from '../shared/day.js';
+import { setupDecimalComma } from '../shared/decimal-comma.js';
 import { $, $$, prefersReducedMotion } from '../shared/dom.js';
 import { hooks } from '../shared/page-hooks.js';
 import { prefs } from '../shared/prefs.js';
@@ -223,6 +224,7 @@ async function init() {
   setupPlans(planBuilder, workout, confirmAction, programBuilder);
   setupSummary();
   setupShortcuts();
+  setupDecimalComma();
   setupConnectivity();
   setupChromeHeight();
 
