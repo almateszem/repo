@@ -19,7 +19,7 @@ import {
 } from './client-view.js';
 import { renderInviteRow, renderPlanOffer } from './coach-view.js';
 import { createChatController } from './chat.js';
-import { exerciseNoteRow } from '../workout/exercise-notes.js';
+import { exerciseNoteRow, hasUnsentReply } from '../workout/exercise-notes.js';
 
 const CLIENT_TABS = ['overview', 'nutrition', 'plan', 'messages'];
 
@@ -151,7 +151,7 @@ function setupClientView({ page, view, onChange }) {
     }
 
     // Háttér-frissítéskor a félig begépelt választ nem dobjuk el
-    const typing = noteListEl.contains(document.activeElement);
+    const typing = hasUnsentReply(noteListEl);
     const notes = me.exerciseNotes ?? [];
     notesEl.hidden = notes.length === 0;
     if (!typing) {

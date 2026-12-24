@@ -359,7 +359,8 @@ export function register(app) {
   /** Sportoló meghívása felhasználónévvel. A meghívó függő marad, amíg a másik
       fél el nem fogadja — addig az edző nem lát az adataiból semmit. */
   app.post('/api/athletes', (req, res) => {
-    const username = normalizeUsername(req.body?.username);
+    // A felület „@név" alakban írja ki a nevet — így is be lehet illeszteni
+    const username = normalizeUsername(req.body?.username).replace(/^@/, '');
     if (!USERNAME_RE.test(username)) {
       return res.status(400).json({ error: 'Add meg a sportoló felhasználónevét.' });
     }

@@ -155,6 +155,17 @@ test('a meghívó visszautasítja az ismeretlen nevet és az önmeghívást', as
   assert.equal(empty.status, 400);
 });
 
+test('a kiírt „@név” alak is meghívható (H9)', async () => {
+  const cookie = await register('kukacos', 'Kukacos Kata');
+  const res = await request('POST', '/api/athletes', {
+    cookie: coach.cookie,
+    body: { username: '@Kukacos' },
+  });
+  assert.equal(res.status, 201);
+  assert.equal(res.json.username, 'kukacos');
+  await request('DELETE', `/api/coach/invites/${res.json.linkId}`, { cookie });
+});
+
 test('a meghívó függő marad, és addig NEM ad hozzáférést', async () => {
   const res = await request('POST', '/api/athletes', {
     cookie: coach.cookie,

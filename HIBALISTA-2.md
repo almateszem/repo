@@ -50,7 +50,33 @@
 - **Javítás:** a program mentése is szól az Edzés oldalnak; a megkezdett edzéshez nem nyúl (`program-builder.js`).
 - **Teszt:** `program-save-refresh.test.js`; élőben: mentés után azonnal 4 szett.
 
+### - [x] H7 — Az egyik sportolónak félbehagyott üzenet a másik szálában jelenik meg
+
+`public/js/coach/chat.js`
+
+- **Lépések:** edzőként az első sportoló szálában beírt, el nem küldött üzenet; vissza a listára, a második sportoló szála. **Kapott:** ott állt az elsőnek írt szöveg, egy Enterrel neki ment volna el.
+- **Javítás:** másik beszélgetésnél a mező kiürül, ugyanabba visszatérve megmarad. **Teszt:** `unsent-text.test.js`.
+
+### - [x] H8 — A félkész gyakorlat-megjegyzés frissítéskor elveszik
+
+`public/js/coach/coach.js`, `client.js`, `public/js/workout/exercise-notes.js`
+
+- **Lépések:** félig beírt válasz egy megjegyzésre, közben üzenet érkezik, és az Üzenetek fül megnyitása frissíti a panelt. **Kapott:** üres mező.
+- **Javítás:** amíg félkész válasz van a listában, a háttér-frissítés nem rajzolja újra. **Teszt:** `note-reply-kept.test.js`.
+
 ## Kicsi
+
+### - [x] H9 — A kiírt „@név” alakkal nem lehet meghívni
+
+`server/routes/coach.js`
+
+- Az app mindenhol „@név” alakban mutatja a felhasználónevet, a meghívó mezője viszont ezt elutasította. Most elfogadja. **Teszt:** `coach.test.js`.
+
+### - [x] H10 — Bontott kapcsolat szálánál átmeneti hibát írt az app
+
+`public/js/coach/chat.js`
+
+- „Az üzenetek most nem tölthetők be” helyett: „Ez a kapcsolat már nem él, ezért a beszélgetés nem érhető el.” **Teszt:** `unsent-text.test.js`.
 
 ## Döntésre vár
 

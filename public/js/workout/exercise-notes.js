@@ -31,6 +31,12 @@ export function noteDeleteButton(comment, row) {
   return del;
 }
 
+/** Áll-e félkész válasz (beírt szöveg vagy aktív mező) a megjegyzés-listában.
+    Ilyenkor a háttér-frissítés nem rajzolhatja újra: a szöveg elveszne. */
+export const hasUnsentReply = (list) =>
+  list.contains(document.activeElement) ||
+  [...list.querySelectorAll('input')].some((input) => input.value.trim() !== '');
+
 /**
  * @param {object} note  a szerver megjegyzés-sora (exercise, workout, date, mine, …)
  * @param {(target: string, text: string) => Promise} send  a nézet saját

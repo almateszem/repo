@@ -12,7 +12,7 @@ import { renderAthleteList, renderCoachPanel } from './coach-view.js';
 import { athleteTier, renderStatList } from './coach-shared.js';
 import { renderPlans } from '../plans/plans.js';
 import { createChatController } from './chat.js';
-import { exerciseNoteRow } from '../workout/exercise-notes.js';
+import { exerciseNoteRow, hasUnsentReply } from '../workout/exercise-notes.js';
 import { setupClientView } from './client.js';
 import { setupCoachMeals } from './meals.js';
 import { bindGoalConsistency } from '../shared/nutrition-goal.js';
@@ -201,9 +201,11 @@ function setupAthleteDetail({ confirmAction, onUnlink, onRead, onAssign } = {}) 
 
   /** A sportoló gyakorlat-megjegyzései. Ha nincs egy sem, a blokk rejtve
       marad — üres kerettel nem sugalljuk, hogy van mit nézni. */
-  function renderExerciseNotes(athlete) {
+  function renderExerciseNotes(athlete, { keepInputs = false } = {}) {
     const notes = athlete.exerciseNotes ?? [];
     notesEl.hidden = notes.length === 0;
+    // Háttér-frissítéskor a félig begépelt választ nem dobjuk el
+    if (keepInputs && hasUnsentReply(noteListEl)) return;
     noteListEl.replaceChildren(
       ...notes.map((note) =>
         exerciseNoteRow(note, (target, text) =>
@@ -337,7 +339,7 @@ function setupAthleteDetail({ confirmAction, onUnlink, onRead, onAssign } = {}) 
     renderAthleteWater(athlete, { keepInputs });
     meals.render(athlete, { keepInputs });
     renderAthleteFeedback(athlete);
-    renderExerciseNotes(athlete);
+    renderExerciseNotes(athlete, { keepInputs });
 
     const tier = athleteTier(athlete.rating, athlete.confidence);
     badge.className = `co-modal-badge co-tier--${tier.key}`;

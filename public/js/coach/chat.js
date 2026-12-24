@@ -100,8 +100,16 @@ function createChatController({ feed, form, input, getLinkId, isVisible = () => 
 
   /** Beszélgetés-váltáskor a hívó ezzel jelzi, hogy a következő töltés
       MINDENKÉPP rajzoljon (a másik szál tartalma nem maradhat a képernyőn). */
+  let typedFor = null; // melyik beszélgetéshez tartozik a beviteli mező tartalma
   const reset = () => {
     lastSignature = null;
+    /* A félbehagyott üzenet a SAJÁT beszélgetéséé: másik emberhez nyitva nem
+       maradhat a mezőben, mert neki menne el. */
+    const linkId = getLinkId();
+    if (linkId !== null && linkId !== typedFor) {
+      typedFor = linkId;
+      form.reset();
+    }
     feed.replaceChildren(); // amíg a friss szál megjön, ne a másiké álljon itt
   };
 
@@ -123,7 +131,14 @@ function createChatController({ feed, form, input, getLinkId, isVisible = () => 
       console.error('Üzenetek betöltési hiba:', err);
       if (getLinkId() !== linkId) return;
       lastSignature = null; // a következő sikeres töltés újra kirajzolja a szálat
-      feed.replaceChildren(feedNotice('Az üzenetek most nem tölthetők be.'));
+      // 404: a másik fél közben bontotta a kapcsolatot — ez nem átmeneti hiba
+      feed.replaceChildren(
+        feedNotice(
+          err.status === 404
+            ? 'Ez a kapcsolat már nem él, ezért a beszélgetés nem érhető el.'
+            : 'Az üzenetek most nem tölthetők be.',
+        ),
+      );
     }
   }
 
