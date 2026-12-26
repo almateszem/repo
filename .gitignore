@@ -25,3 +25,4 @@ public/exercises/
 
 # A böngésző-automatizálás (Playwright MCP) munkakönyvtára: naplók, képek, eldobható szkriptek
 .playwright-mcp/
+.claude/settings.local.json
